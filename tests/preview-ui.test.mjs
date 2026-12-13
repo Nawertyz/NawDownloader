@@ -45,11 +45,11 @@ test('select 15 photos yields exactly 15 files in one share payload',async()=>{
  const selection=Array.from({length:15},(_,i)=>i+1);
  const ctx={
   selectedImageIndices:[...selection],pendingShare:null,pendingShareCount:0,
-  sharePhotos,status,input:{value:'https://vt.tiktok.com/example/'},lastData:{snapshotId:'test-snapshot'},
+  sharePhotos,status,input:{value:'https://vt.tiktok.com/changed/'},inspectedUrl:'https://vt.tiktok.com/example/',lastData:{snapshotId:'test-snapshot'},
   File:class FakeFile{constructor(data,name,options){this.data=data;this.name=name;this.type=options.type}},
   navigator:{share:async()=>{},canShare:({files})=>files.length===15},
   fetch:async(_url,options)=>{
-   const {index}=JSON.parse(options.body);requests.push(index);
+   const {index,url,snapshotId}=JSON.parse(options.body);assert.equal(url,'https://vt.tiktok.com/example/');assert.equal(snapshotId,'test-snapshot');requests.push(index);
    return {ok:true,blob:async()=>({size:1200,type:'image/jpeg'})};
   },
   Error,Set,Number,JSON
@@ -74,7 +74,7 @@ test('missing image must not open a partial share payload',async()=>{
   selectedImageIndices:Array.from({length:15},(_,i)=>i+1),
   pendingShare:null,pendingShareCount:0,
   sharePhotos:{hidden:true,disabled:true},status:{textContent:'',className:''},
-  input:{value:'https://vt.tiktok.com/example/'},lastData:{snapshotId:'test-snapshot'},
+  input:{value:'https://vt.tiktok.com/changed/'},inspectedUrl:'https://vt.tiktok.com/example/',lastData:{snapshotId:'test-snapshot'},
   File:class FakeFile{constructor(d,n){this.name=n}},
   navigator:{canShare:()=>true,share:async()=>{throw Error('Must not share')}},
   fetch:async()=>{
@@ -87,4 +87,19 @@ test('missing image must not open a partial share payload',async()=>{
  await assert.rejects(()=>ctx.prepareSelectedPhotos(),/Ảnh số 10 không tải được/);
  assert.equal(ctx.pendingShare,null);
  assert.equal(ctx.sharePhotos.hidden,true);
+});
+
+
+test('shortcut link opens preview and submits once with decoded URL',async()=>{
+ const html=await readFile(new URL('../public/preview.html',import.meta.url),'utf8');
+ const start=html.indexOf('function openSharedLink(){');
+ const end=html.indexOf('\nopenSharedLink();',start);
+ const url='https://www.tiktok.com/@demo/video/123?x=1&y=2';
+ let value,submits=0,cleaned=false;
+ runInNewContext(html.slice(start,end)+'\nopenSharedLink();',{
+  URLSearchParams,location:{search:'?url='+encodeURIComponent(url),pathname:'/preview'},
+  history:{replaceState:(_a,_b,path)=>{assert.equal(path,'/preview');cleaned=true}},
+  setPastedLink:v=>{value=v;return true},isInspecting:false,form:{requestSubmit:()=>submits++}
+ });
+ assert.equal(value,url);assert.equal(submits,1);assert.ok(cleaned);
 });
