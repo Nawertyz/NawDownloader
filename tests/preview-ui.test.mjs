@@ -16,7 +16,10 @@ test('preview JS parses and has one-tap Paste workflow',async()=>{
  assert.ok(html.includes('id="downloadBar"'));
  assert.ok(html.indexOf('id="downloadBar"')<html.indexOf('id="items"'));
  assert.ok(html.includes('position:sticky'));
- assert.ok(html.includes('Mặc định chuẩn bị ảnh để lưu vào ứng dụng Ảnh'));
+ assert.ok(html.includes('id="sharePhotos"'));
+ assert.ok(html.includes('Lưu vào Ảnh'));
+ assert.ok(!html.includes('phiên bản thử nghiệm'));
+ assert.ok(!html.includes('Mặc định chuẩn bị ảnh để lưu vào ứng dụng Ảnh'));
  assert.ok(!html.includes('id="inspect"'));
  assert.ok(js.includes("input.addEventListener('input'"));
  assert.ok(js.includes('isInspecting=true'));
