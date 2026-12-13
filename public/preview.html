@@ -170,7 +170,7 @@ document.querySelector('#download').addEventListener('click',async()=>{
  }
  status.textContent=images?'Đang kiểm tra nguồn ảnh để lưu vào Ảnh...':video?'Đang tìm video không logo và tải...':'Đang tạo tệp âm thanh M4A...';
  try{
-  const response=await fetch(images?'/api/download/images':video?'/api/download/video':'/api/download/audio',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:input.value,...(images?{indices:photos.map((x,i)=>x.checked?i+1:null).filter(Boolean)}:{})})});
+  const response=await fetch(images?'/api/download/images':video?'/api/download/video':'/api/download/audio',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:inspectedUrl,...(images?{indices:photos.map((x,i)=>x.checked?i+1:null).filter(Boolean)}:{})})});
   if(!response.ok){let error;try{error=await response.json()}catch{}
    throw new Error(error?.message||('Máy chủ không tạo được âm thanh (HTTP '+response.status+').'))}
   const blob=await response.blob();
@@ -183,4 +183,12 @@ document.querySelector('#download').addEventListener('click',async()=>{
  }catch(error){status.className='status error';status.textContent=error?.message||'Không tải được âm thanh.'}
  finally{setMode()}
 });
+// Shortcuts passes an encoded public post URL; the web page still uses POST to inspect.
+function openSharedLink(){
+ const url=new URLSearchParams(location.search).get('url');
+ if(!url)return;
+ history.replaceState(null,'',location.pathname);
+ if(setPastedLink(url)&&!isInspecting)form.requestSubmit();
+}
+openSharedLink();
 </script></body></html>
