@@ -1,27 +1,46 @@
-# Naw Downloader — Backend skeleton (alpha)
+# Naw Downloader
 
-Vietnamese iOS Shortcuts media downloader project. This **is not yet a functional media downloader**. It provides a minimal, dependency-free HTTP service with strict supported-domain recognition and an explicit `501 EXTRACTOR_NOT_CONFIGURED` response. It does not promise to remove watermarks, access private posts, or download protected content.
+Công cụ xem trước và tải nội dung công khai mà người dùng có quyền lưu. Giao diện web dùng được trên điện thoại; phím tắt iOS chuyển liên kết sang trang xem trước.
 
-## Endpoints
+- [Mở Naw Downloader](https://naw-downloader-api.onrender.com/preview)
+- [Kiểm tra máy chủ](https://naw-downloader-api.onrender.com/health)
 
-- `GET /health` — basic health check.
-- `GET /api/capabilities` — planned capabilities (`downloadReady:false`).
-- `POST /api/resolve` with JSON `{ "url": "https://www.tiktok.com/..." }` — validates platform but intentionally fails safely until real extractors are integrated and tested.
+## Chạy trên máy
 
-## Run and test
+Cần Node.js 22 trở lên. Chạy:
 
-Requires Node.js 20+. Run `npm test` and `npm start`. Deploy on Render using the **Free** Node web-service plan, build command `npm install`, start command `npm start`. No secrets are required at this stage.
+```bash
+npm install
+npm test
+npm start
+```
 
-## Security and privacy
+Mở http://localhost:3000/preview. Khi triển khai Render, dùng build command `npm install`, start command `npm start` và cổng do Render cấp.
 
-Never send a social-media password or cookie to the backend. Do not publish API tokens to the repository. No URL is fetched by this initial implementation (prevents SSRF from supplied URLs). Endpoints have no CORS header. Future extractors must implement provider-specific validation, content limits, safe redirects, and no-watermark proof, with explicit failures when unavailable.
+## Phím tắt trên iPhone
 
-## Limitations
+Tạo phím tắt nhận URL hoặc văn bản từ bảng chia sẻ; khi không có đầu vào, lấy nội dung clipboard. Mã hóa URL bằng tác vụ URL Encode, ghép vào `https://naw-downloader-api.onrender.com/preview?url=` rồi dùng Open URLs. Trang web tự phân tích bằng POST. Nếu không có liên kết, hiển thị thông báo thay vì gửi yêu cầu.
 
-An iPhone shortcut has not yet been created, signed, or tested. Thumbnails, multiple-photo selection, high-quality video extraction, transcoding and watermark-free downloading require additional implementations. Free hosting and upstream platform rules may restrict availability.
+## API
 
-## Preview API (0.2.0)
+| Phương thức | Đường dẫn | Công dụng |
+| --- | --- | --- |
+| GET | /health | Trạng thái dịch vụ |
+| GET | /preview | Giao diện |
+| GET | /api/capabilities | Khả năng xử lý |
+| POST | /api/inspect | Phân tích liên kết, trả thông tin media |
+| POST | /api/download/image | Tải một ảnh theo index và snapshotId |
+| POST | /api/download/images | Tải các ảnh được chọn |
+| POST | /api/download/video | Tải video nếu nguồn phù hợp |
+| POST | /api/download/audio | Tách âm thanh M4A |
+| POST | /api/resolve | Endpoint cũ, chưa hỗ trợ tải trực tiếp |
 
-`POST /api/inspect` with `{"url":"https://www.tiktok.com/@example/video/123"}` runs metadata-only inspection using yt-dlp. It returns preview items, tentative media type and maximum reported height when available; it does **not** download media, make download links available, or claim any preview is watermark-free. Other platforms currently return `INSPECTOR_NOT_CONFIGURED`.
+Các POST nhận JSON có trường `url`. Ảnh phải có nguồn gốc được kiểm tra; không thay bằng ảnh đại diện. Khả năng lấy nội dung phụ thuộc vào nền tảng và quyền truy cập. Không gửi mật khẩu, cookie hoặc token mạng xã hội tới máy chủ. Không hỗ trợ truy cập nội dung riêng tư hoặc vượt cơ chế bảo vệ.
 
-Caution: upstream may block Render IPs, return 403 or change APIs. The no-watermark invariant remains enforced by explicitly returning `downloadReady:false`. Real extraction, content authorization, safer network isolation and iOS photo preview still need engineering and actual platform tests.
+## Kiểm thử
+
+`npm test` chạy các kiểm thử Node.js trong `tests/`. Các bộ kiểm thử giả lập upstream không chứng minh rằng mọi liên kết thật đều tải được. Kiểm tra thêm trên Safari/iOS với nội dung được phép tải; iOS có thể yêu cầu xác nhận lưu ảnh trong bảng chia sẻ.
+
+## Giới hạn
+
+Render Free có thể khởi động chậm sau thời gian không hoạt động. Một số nền tảng giới hạn truy cập từ máy chủ. Không đảm bảo tất cả URL, định dạng hoặc chất lượng đều khả dụng.
