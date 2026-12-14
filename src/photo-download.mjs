@@ -101,6 +101,13 @@ export async function preparePhotoDownload(url,platform,indices,{inspect=inspect
   }
   if(files.length===1)return {data:files[0].data,mime:'image/'+(files[0].ext==='jpg'?'jpeg':files[0].ext),filename:files[0].name};
   return {data:buildZip(files),mime:'application/zip',filename:'NawDownloader-album.zip'};
+ }catch(error){
+  if(error instanceof PhotoDownloadError)throw error;
+  if(error?.name==='TimeoutError'||error?.name==='AbortError')
+   throw new PhotoDownloadError('PHOTO_TIMEOUT','Nguồn ảnh phản hồi quá lâu. Hãy thử lại sau.',504);
+  if(error?.name==='TypeError' && error?.message==='fetch failed')
+   throw new PhotoDownloadError('PHOTO_NETWORK','Không kết nối được với nguồn ảnh.',502);
+  throw error;
  }finally{busy=false}
 }
 

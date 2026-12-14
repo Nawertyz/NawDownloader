@@ -80,7 +80,7 @@ def errors(d,default,codes):
 def extension(f):
     return token(dict(f['Value'],Aggrandizements=[
         dict(Type='WFCoercionVariableAggrandizement',CoercionItemClass='WFGenericFileContentItem'),
-        dict(Type='WFPropertyVariableAggrandizement',PropertyName='File Extension')]))
+        dict(Type='WFPropertyVariableAggrandizement',PropertyName='File Extension',PropertyUserInfo='WFFileExtensionProperty')]))
 def download(kind,pattern,ids=()):
     f=post('download/'+kind,ids)
     ext=extension(f)
@@ -88,6 +88,9 @@ def download(kind,pattern,ids=()):
     js=cond(match(ext,'^json$'),op=101)
     errors(act('detect.dictionary',WFInput=f),'Không tải được tệp từ nguồn công khai.',{
         'INSPECTION_EXPIRED':'Phiên tải đã hết hạn. Chạy lại phím tắt.',
+        **({'PHOTO_TIMEOUT':'Nguồn ảnh phản hồi quá lâu.',
+            'PHOTO_NETWORK':'Không kết nối được nguồn ảnh.',
+            'PHOTO_SERVER_ERROR':'Máy chủ chưa tải được ảnh gốc.'} if kind.startswith('image') else {}),
         kind.rstrip('s').replace('image','photo').upper()+'_BUSY':'Máy chủ đang bận. Thử lại sau.'})
     end(js);stop('Không nhận được đúng định dạng tệp.');end(bad)
     return f
@@ -130,7 +133,7 @@ act('documentpicker.save',WFInput=named,WFAskWhereToSave=False,WFSaveFileOverwri
 notify('Đã lưu 1 tệp âm thanh trong Tệp.');end(v)
 mode(video,1)
 check(kind,'image','Chưa hỗ trợ loại bài đăng này.')
-require(match(platform,'^(tiktok|douyin)$'),'Chưa hỗ trợ nguồn ảnh này.')
+check(platform,'tiktok','Chưa xác minh tải ảnh từ nguồn này.')
 loop=group('repeat.each',WFInput=items)
 item=var('Repeat Item')
 check(get(item,'kind'),'image','Album có nội dung chưa hỗ trợ.')

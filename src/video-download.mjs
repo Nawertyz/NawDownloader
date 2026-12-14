@@ -57,7 +57,7 @@ export async function prepareVideoDownload(url,platform,{executor,resolve=resolv
   let directDouyinError=null;
   if(platform==='douyin'){
    try{
-    const source=await douyinFetch(url);
+    const source=await douyinFetch(target);
     return {...source,quality:{height:null,formatId:'douyin-play_addr'}};
    }catch(e){directDouyinError=e?.code||'DOUYIN_DIRECT_UNAVAILABLE';}
   }
