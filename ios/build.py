@@ -1,0 +1,192 @@
+"""Generate an unsigned, deterministic Shortcuts workflow using only stdlib."""
+from pathlib import Path
+import plistlib, uuid
+
+API = 'https://naw-downloader-api.onrender.com/api/'
+A = []
+def uid(label):
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, API+str(len(A))+label)).upper()
+def token(value):
+    return dict(WFSerializationType='WFTextTokenAttachment',Value=value)
+def var(name):
+    return token(dict(Type='Variable',VariableName=name))
+def cast(v,cls):
+    return token(dict(v['Value'],Aggrandizements=[dict(Type='WFCoercionVariableAggrandizement',CoercionItemClass='WF'+cls+'ContentItem')]))
+def text(*parts):
+    s=''; refs={}
+    for p in parts:
+        if isinstance(p,str): s+=p
+        else:
+            refs['{%d, 1}'%(len(s.encode('utf-16-le'))//2)]=p['Value']
+            s+='\ufffc'
+    return dict(WFSerializationType='WFTextTokenString',Value=dict(string=s,attachmentsByRange=refs))
+def act(name,**p):
+    u=uid(name)
+    A.append(dict(WFWorkflowActionIdentifier='is.workflow.actions.'+name,
+                  WFWorkflowActionParameters=dict(p,UUID=u)))
+    return token(dict(Type='ActionOutput',OutputUUID=u,OutputName='Kết quả'))
+def put(name,v,append=False):
+    act('appendvariable' if append else 'setvariable',WFVariableName=name,WFInput=v)
+def get(v,k): return act('getvalueforkey',WFInput=v,WFDictionaryKey=k)
+def count(v): return act('count',Input=v,WFCountType='Items')
+def match(v,pattern): return act('text.match',text=v,WFMatchTextPattern=pattern,WFMatchTextCaseSensitive=False)
+def group(name,**p):
+    g=(name,uid('group'))
+    mode(g,0,**p)
+    return g
+def mode(g,n,**p):
+    return act(g[0],GroupingIdentifier=g[1],WFControlFlowMode=n,**p)
+def cond(v,value=None,op=4):
+    p={}
+    if isinstance(value,int):
+        v=cast(v,'Number')
+        p['WFNumberValue']=value
+    elif value is not None:
+        v=cast(v,'String')
+        p['WFConditionalActionString']=value
+    return group('conditional',WFInput=dict(Type='Variable',Variable=v),WFCondition=op,**p)
+def end(g): return mode(g,2)
+def stop(msg):
+    act('alert',WFAlertActionTitle='Naw Downloader',WFAlertActionMessage=msg,WFAlertActionCancelButtonShown=False)
+    act('exit')
+def require(v,msg):
+    g=cond(v,op=100); stop(msg); end(g)
+def check(v,value,msg):
+    require(v,msg)
+    g=cond(v,value,5); stop(msg); end(g)
+def notify(msg):
+    act('notification',WFNotificationActionTitle='Naw Downloader',WFNotificationActionBody=msg)
+def choose(values,prompt,multi=False):
+    if isinstance(values,str):
+        values=act('text.split',text=act('gettext',WFTextActionText=values),WFTextSeparator='New Lines')
+    return act('choosefromlist',WFInput=values,WFChooseFromListActionPrompt=prompt,
+               WFChooseFromListActionSelectMultiple=multi,WFChooseFromListActionSelectAll=False)
+def number(v): return dict(WFItemType=3,WFValue=text(v))
+def post(path,ids=()):
+    fields=[dict(WFKey=text(k),WFItemType=0,WFValue=text(var(k))) for k in
+            (['url'] if path=='inspect' else ['url','snapshotId'])]
+    if len(ids)==1: fields.append(dict(number(ids[0]),WFKey=text('index')))
+    if len(ids)>1:
+        fields.append(dict(WFKey=text('indices'),WFItemType=2,WFValue=dict(
+            WFSerializationType='WFArrayParameterState',Value=list(map(number,ids)))))
+    return act('downloadurl',WFURL=API+path,WFHTTPMethod='POST',WFHTTPBodyType='JSON',
+               WFJSONValues=dict(WFSerializationType='WFDictionaryFieldValue',
+                                 Value=dict(WFDictionaryFieldValueItems=fields)))
+def errors(d,default,codes):
+    err=get(d,'error')
+    for code,msg in codes.items():
+        g=cond(err,code);stop(msg);end(g)
+    stop(default)
+def extension(f):
+    return token(dict(f['Value'],Aggrandizements=[
+        dict(Type='WFCoercionVariableAggrandizement',CoercionItemClass='WFGenericFileContentItem'),
+        dict(Type='WFPropertyVariableAggrandizement',PropertyName='File Extension')]))
+def download(kind,pattern,ids=()):
+    f=post('download/'+kind,ids)
+    ext=extension(f)
+    bad=cond(match(ext,pattern),op=100)
+    js=cond(match(ext,'^json$'),op=101)
+    errors(act('detect.dictionary',WFInput=f),'Không tải được tệp từ nguồn công khai.',{
+        'INSPECTION_EXPIRED':'Phiên tải đã hết hạn. Chạy lại phím tắt.',
+        kind.rstrip('s').replace('image','photo').upper()+'_BUSY':'Máy chủ đang bận. Thử lại sau.'})
+    end(js);stop('Không nhận được đúng định dạng tệp.');end(bad)
+    return f
+
+shared=token(dict(Type='ExtensionInput'))
+g=cond(shared,op=101);put('input',shared);mode(g,1);put('input',act('getclipboard'));end(g)
+urls=act('detect.link',WFInput=var('input'))
+links=match(act('text.combine',text=urls,WFTextSeparator='New Lines'),
+            r'(?m)^https://(?:(?:www|vm|vt)\.tiktok\.com|tiktok\.com|(?:(?:www|v|m)\.)?douyin\.com|(?:www\.)?iesdouyin\.com)/[^\s]+')
+require(links,'Cần liên kết TikTok hoặc Douyin công khai.')
+put('url',act('getitemfromlist',WFInput=links,WFItemSpecifier='First Item'))
+response=act('detect.dictionary',WFInput=post('inspect'))
+ok=get(response,'ok')
+require(ok,'Phản hồi thiếu trạng thái.')
+failed=cond(ok,1,5)
+errors(response,'Không đọc được bài đăng công khai.',{
+    'UPSTREAM_RESTRICTED':'Nguồn đang hạn chế truy cập.',
+    'EXTRACTOR_TIMEOUT':'Máy chủ phản hồi quá lâu. Thử lại sau.',
+    'DOUYIN_PUBLIC_METADATA_UNAVAILABLE':'Douyin chưa cung cấp danh sách ảnh.'})
+end(failed)
+items=get(response,'items');require(items,'Bài đăng không có nội dung.')
+snap=get(response,'snapshotId');require(snap,'Thiếu phiên tải. Hãy thử lại.');put('snapshotId',snap)
+platform=get(response,'platform')
+kind=get(response,'detectedType')
+video=cond(kind,'video')
+check(platform,'douyin','Chưa xác minh tải video cho nguồn này.')
+first=act('getitemfromlist',WFInput=items,WFItemSpecifier='First Item')
+check(get(first,'kind'),'video','Bài đăng không có video.')
+# Video metadata marks downloadable=false even on successful downloads.
+# The dedicated endpoints independently validate eligibility.
+menu=choose('Tải video\nTải âm thanh','Chọn định dạng')
+v=cond(menu,'Tải video')
+movie=download('video','^mp4$')
+act('savetocameraroll',WFInput=movie);notify('Đã lưu 1 video vào Ảnh.')
+mode(v,1)
+audio=download('audio','^m4a$')
+named=act('setitemname',WFInput=audio,WFName=text('Naw-',snap,'.m4a'))
+act('documentpicker.save',WFInput=named,WFAskWhereToSave=False,WFSaveFileOverwrite=False,
+    WFFileDestinationPath=text('Naw-',snap,'.m4a'))
+notify('Đã lưu 1 tệp âm thanh trong Tệp.');end(v)
+mode(video,1)
+check(kind,'image','Chưa hỗ trợ loại bài đăng này.')
+require(match(platform,'^(tiktok|douyin)$'),'Chưa hỗ trợ nguồn ảnh này.')
+loop=group('repeat.each',WFInput=items)
+item=var('Repeat Item')
+check(get(item,'kind'),'image','Album có nội dung chưa hỗ trợ.')
+check(get(item,'downloadable'),1,'Album thiếu ảnh gốc. Không lưu ảnh thu nhỏ.')
+idx=get(item,'index')
+require(match(idx,r'^[1-9][0-9]*$'),'Thiếu số thứ tự ảnh hợp lệ.')
+act('gettext',WFTextActionText=text('Ảnh ',idx))
+labels=end(loop)
+total=count(labels)
+single=cond(total,1)
+put('chosen',labels)
+mode(single,1)
+which=choose('Tải tất cả\nChọn ảnh',text('Bài đăng có ',total,' ảnh'))
+all_photos=cond(which,'Tải tất cả')
+put('chosen',labels);mode(all_photos,1)
+put('chosen',choose(labels,'Chọn ảnh theo thứ tự trong bài',True))
+end(all_photos);end(single)
+require(var('chosen'),'Chưa chọn ảnh.')
+joined=act('text.combine',text=var('chosen'),WFTextSeparator='New Lines')
+dup=match(joined,r'(?m)^(Ảnh [0-9]+)$(?=[\s\S]*^\1$)')
+bad=cond(dup,op=101);stop('Danh sách có ảnh trùng.');end(bad)
+# Three 8 MiB originals fit the 28 MiB server budget.
+chunks=match(joined,r'Ảnh [0-9]+(?:\s+Ảnh [0-9]+){0,2}')
+outer=group('repeat.each',WFInput=chunks)
+indices=match(item,r'[0-9]+')
+size=count(indices)
+photo=r'^(jpe?g|png|webp)$'
+def save(f):
+    require(match(extension(f),photo),'Tệp trong album không phải ảnh hợp lệ.')
+    act('savetocameraroll',WFInput=f)
+    put('saved',act('gettext',WFTextActionText='1'),True)
+def batch(n):
+    ids=[act('getitemfromlist',WFInput=indices,WFItemSpecifier='Item At Index',WFItemIndex=i+1) for i in range(n)]
+    f=download('images','^zip$',ids)
+    files=act('unzip',WFArchive=f)
+    check(count(files),n,'Số ảnh trả về không khớp. Đã dừng tải.')
+    inner=group('repeat.each',WFInput=files)
+    save(var('Repeat Item 2'))
+    act('nothing');end(inner)
+one=cond(size,1)
+save(download('image',photo,[act('getitemfromlist',WFInput=indices,WFItemSpecifier='First Item')]))
+mode(one,1)
+two=cond(size,2);batch(2);mode(two,1);batch(3);end(two);end(one)
+act('nothing');end(outer)
+notify(text('Đã lưu ',count(var('saved')),' ảnh vào Ảnh.'))
+end(video)
+act('nothing')
+workflow=dict(WFWorkflowName='Naw Downloader',WFWorkflowActions=A,
+    WFWorkflowIcon=dict(WFWorkflowIconStartColor=431817727,WFWorkflowIconGlyphNumber=59511),
+    WFWorkflowInputContentItemClasses=['WFURLContentItem','WFStringContentItem'],
+    WFWorkflowTypes=['ActionExtension'],WFWorkflowHasShortcutInputVariables=True,
+    WFWorkflowHasOutputFallback=False,WFWorkflowImportQuestions=[],
+    WFWorkflowMinimumClientVersion=900,WFWorkflowMinimumClientVersionString='900',
+    WFWorkflowClientVersion='2600')
+if __name__=='__main__':
+    out=Path('NawDownloader.shortcut')
+    out.write_bytes(plistlib.dumps(workflow,fmt=plistlib.FMT_BINARY))
+    assert plistlib.loads(out.read_bytes())==workflow
+    print(out,len(A),'actions, unsigned')
