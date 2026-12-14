@@ -1,0 +1,40 @@
+name: Naw iOS
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sign:
+    runs-on: macos-15
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and validate
+        run: |
+          python3 ios/build.py
+          plutil -lint NawDownloader.shortcut
+          python3 -m unittest discover -s ios
+      - name: Sign with Apple Shortcuts
+        run: bash ios/sign.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NawDownloader-signed
+          path: NawDownloader-signed.shortcut
+          if-no-files-found: error
+  release:
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NawDownloader-signed
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "ios-$GITHUB_RUN_ID" NawDownloader-signed.shortcut \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Naw Downloader" --notes "Bản đã ký. Chưa xác nhận trên iPhone thật."

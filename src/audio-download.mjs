@@ -51,7 +51,7 @@ export async function prepareAudioDownload(url,platform,{executor,resolve=resolv
    // Retry the first-party playback once; never fall back to 40-second
    // yt-dlp metadata retries that are known to fail on anonymous Render.
    for(let attempt=0;attempt<2&&!direct?.data;attempt++){
-    try{direct=await douyinFetch(url)}
+    try{direct=await douyinFetch(target)}
     catch(error){lastCode=error?.code||'DOUYIN_PLAYBACK_UNAVAILABLE'}
    }
    if(direct?.data){

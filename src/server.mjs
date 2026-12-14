@@ -6,7 +6,7 @@ import {prepareAudioDownload,AudioDownloadError} from './audio-download.mjs';
 import http from 'node:http';
 import { URL } from 'node:url';
 import { readFile } from 'node:fs/promises';
-import { inspectMedia } from './inspect.mjs';
+import { inspectMedia,downloadOptions } from './inspect.mjs';
 import { sampleCases } from './samples.mjs';
 
 const socialSamples=[
@@ -165,7 +165,10 @@ const server=http.createServer(async(req,res)=>{
       const parsed=classify(body?.url);
       if(parsed.error)return json(res,400,{ok:false,error:parsed.error});
       try{
-        const media=await prepareVideoDownload(parsed.url,parsed.platform);
+        const snapshot=getInspection(body.snapshotId,parsed.url,parsed.platform);
+        if(body.snapshotId&&!snapshot)return json(res,409,{ok:false,error:'INSPECTION_EXPIRED'});
+        if(snapshot&&snapshot.detectedType!=='video')return json(res,422,{ok:false,error:'NOT_A_VIDEO'});
+        const media=await prepareVideoDownload(parsed.url,parsed.platform,downloadOptions(snapshot));
         res.writeHead(200,{'content-type':'video/mp4',
          'content-disposition':'attachment; filename="NawDownloader-video.mp4"',
          'cache-control':'no-store','x-content-type-options':'nosniff',
@@ -187,7 +190,10 @@ const server=http.createServer(async(req,res)=>{
       const parsed=classify(body?.url);
       if(parsed.error)return json(res,400,{ok:false,error:parsed.error});
       try{
-        const media=await prepareAudioDownload(parsed.url,parsed.platform);
+        const snapshot=getInspection(body.snapshotId,parsed.url,parsed.platform);
+        if(body.snapshotId&&!snapshot)return json(res,409,{ok:false,error:'INSPECTION_EXPIRED'});
+        if(snapshot&&snapshot.detectedType!=='video')return json(res,422,{ok:false,error:'NOT_A_VIDEO'});
+        const media=await prepareAudioDownload(parsed.url,parsed.platform,downloadOptions(snapshot));
         res.writeHead(200,{'content-type':media.mime,
           'content-disposition':'attachment; filename="NawDownloader-audio.m4a"',
           'cache-control':'no-store','x-content-type-options':'nosniff',

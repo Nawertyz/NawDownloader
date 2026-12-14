@@ -5,6 +5,12 @@ import { inspectDouyinPhotos } from './douyin-photos.mjs';
 import { inspectTikTokPhotos } from './tiktok-photos.mjs';
 import { summarizeFormats } from './formats.mjs';
 // Preview-only extraction. Never return or fetch arbitrary media URLs.
+// Keep the resolved address server-side, outside serialized inspection data.
+const resolutions=new WeakMap();
+export function downloadOptions(snapshot){
+  const resolved=resolutions.get(snapshot);
+  return resolved?{resolve:async()=>resolved}:{};
+}
 export async function inspectMedia(inputUrl, platform) {
   if (['facebook','instagram','threads'].includes(platform)) return inspectSocialMedia(inputUrl,platform);
   if (!['tiktok','douyin'].includes(platform)) {
@@ -12,7 +18,11 @@ export async function inspectMedia(inputUrl, platform) {
   }
   const expanded=await resolveShareLink(inputUrl,platform);
   if(!expanded.ok) return {ok:false,error:expanded.error,message:expanded.message||'Không mở rộng được liên kết '+platform+'.'};
-  inputUrl=expanded.url;
+  const result=await inspectResolved(expanded.url,platform,expanded);
+  if(result?.ok && result.detectedType==='video')resolutions.set(result,expanded);
+  return result;
+}
+async function inspectResolved(inputUrl,platform,expanded){
   if (platform==='douyin' && expanded.detectedType==='image') {
     const photo=await inspectDouyinPhotos(inputUrl);
     if(photo.ok&&photo.items.every(x=>x.downloadable&&x.originalUrl))return photo;

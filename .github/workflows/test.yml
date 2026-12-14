@@ -21,3 +21,5 @@ jobs:
       - run: node --check src/inspect.mjs
       - run: node --check src/tiktok-photos.mjs
       - run: npm test
+      - run: python3 ios/build.py
+      - run: python3 -m unittest discover -s ios

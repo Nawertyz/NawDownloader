@@ -19,7 +19,7 @@ Hàng đợi dùng bảng nhớ tạm cục bộ trên iPhone. Thao tác gom đ�
 
 Mỗi lần gửi tối đa hai URL đến Render. Hai video trong nhóm được xử lý đồng thời, các nhóm chạy lần lượt. Một link lỗi không chặn video còn lại. Phím tắt chỉ đếm sau tác vụ lưu, không đọc lại thư viện Ảnh. Mất kết nối, từ chối quyền hoặc iOS ngừng chạy nền có thể làm gián đoạn lượt tải. Nên giữ Phím tắt mở trong khi tải danh sách dài.
 
-[Hướng dẫn và mã nguồn iOS](https://github.com/Nawertyz1405/NawDownloader/tree/ios/naw-downloader) · [Kết quả kiểm thử](https://github.com/Nawertyz1405/NawDownloader/blob/ios/naw-downloader/QA_IOS.md)
+[Hướng dẫn và mã nguồn iOS](ios/) · [Kết quả kiểm thử](QA_IOS.md)
 
 ## Chạy trên máy
 
@@ -33,6 +33,19 @@ npm start
 
 Mở http://localhost:3000/preview. Khi triển khai Render, dùng build command `npm install`, start command `npm start` và cổng do Render cấp.
 
+## Tải một bài
+
+- Ảnh Douyin tải trực tiếp từ URL gốc HTTPS thuộc douyinpic.com do API trả về. iOS có thể hỏi quyền kết nối từng máy chủ ảnh. Nếu lần phân tích Douyin đầu tiên báo thiếu dữ liệu công khai và chưa có phiên, phím tắt thử lại một lần.
+- Ảnh TikTok dùng chỉ số trong bài. Chọn **Tải tất cả** hoặc **Chọn ảnh**. Mỗi nhóm tối đa ba ảnh, không giới hạn tổng số nhóm. Bài một ảnh bỏ qua menu.
+- Video TikTok và Douyin có lựa chọn lưu video vào Ảnh hoặc M4A vào Tệp. Khả năng tải phụ thuộc vào nguồn ở thời điểm yêu cầu.
+- Nếu bị gián đoạn sau một số nhóm, kiểm tra Ảnh trước khi chọn lại phần còn thiếu.
+
+### Kiểm tra và ký cho người bảo trì
+
+Chạy `python3 ios/build.py` để tạo bản chưa ký, `python3 -m unittest discover -s ios` để kiểm tra cấu trúc và `node --test` để kiểm tra backend. Trên máy Mac tin cậy có Python 3, Shortcuts và iCloud đã đăng nhập, chạy `bash ios/sign.sh`. Tệp đầu ra chỉ được chuyển từ thư mục tạm khi lệnh Apple thành công, tệp có dữ liệu và có đầu AEA1. Không đưa thông tin đăng nhập lên GitHub.
+
+[Quy trình ký](.github/workflows/naw-ios.yml) thử ký trên macOS khi chạy thủ công. Chỉ khi bước ký thành công mới tạo GitHub prerelease. [Báo cáo và giới hạn](QA_IOS.md).
+
 ## API
 
 | Phương thức | Đường dẫn | Công dụng |
@@ -44,10 +57,13 @@ Mở http://localhost:3000/preview. Khi triển khai Render, dùng build command
 | POST | /api/download/image | Tải một ảnh theo index và snapshotId |
 | POST | /api/download/images | Tải các ảnh được chọn |
 | POST | /api/download/video | Tải video nếu nguồn phù hợp |
+| POST | /api/download/videos | Tải tối đa hai video mỗi nhóm, trả về ZIP |
 | POST | /api/download/audio | Tách âm thanh M4A |
 | POST | /api/resolve | Endpoint cũ, chưa hỗ trợ tải trực tiếp |
 
-Các POST nhận JSON có trường `url`. Ảnh phải có nguồn gốc được kiểm tra; không thay bằng ảnh đại diện. Khả năng lấy nội dung phụ thuộc vào nền tảng và quyền truy cập. Không gửi mật khẩu, cookie hoặc token mạng xã hội tới máy chủ. Không hỗ trợ truy cập nội dung riêng tư hoặc vượt cơ chế bảo vệ.
+`POST /api/download/videos` nhận JSON với trường `urls` là chuỗi một hoặc hai URL TikTok/Douyin công khai, phân cách bằng ký tự xuống dòng. Ứng dụng chia danh sách dài thành từng cặp. Máy chủ xử lý tối đa hai video đồng thời và trả ZIP gồm các MP4 hợp lệ, kèm số tệp trong `X-Video-Count`. Nếu cả nhóm lỗi hoặc dịch vụ đang bận, phản hồi là JSON với `ok=false`. Chỉ tải nội dung bạn có quyền lưu.
+
+Các yêu cầu POST còn lại nhận JSON có trường `url`. Chỉ dùng ảnh gốc đã được kiểm tra. Khả năng lấy nội dung phụ thuộc vào nền tảng và quyền truy cập. Không gửi mật khẩu, cookie hoặc token mạng xã hội tới máy chủ. Không hỗ trợ truy cập nội dung riêng tư hoặc vượt cơ chế bảo vệ.
 
 ## Kiểm thử
 
@@ -56,7 +72,3 @@ Các POST nhận JSON có trường `url`. Ảnh phải có nguồn gốc đư�
 ## Giới hạn
 
 Render Free có thể khởi động chậm sau thời gian không hoạt động. Một số nền tảng giới hạn truy cập từ máy chủ. Không đảm bảo tất cả URL, định dạng hoặc chất lượng đều khả dụng.
-
-## Tải nhiều video
-
-`POST /api/download/videos` nhận JSON với trường `urls` là chuỗi một hoặc hai URL TikTok/Douyin công khai, phân cách bằng ký tự xuống dòng. Ứng dụng chia danh sách dài thành từng cặp. Máy chủ xử lý tối đa hai video đồng thời và trả ZIP gồm các MP4 hợp lệ, kèm số tệp trong `X-Video-Count`. Nếu cả nhóm lỗi hoặc dịch vụ đang bận, phản hồi là JSON với `ok=false`. Chỉ tải nội dung bạn có quyền lưu.

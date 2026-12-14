@@ -1,0 +1,28 @@
+name: Publish verified iOS beta
+on:
+  push:
+    branches: [ios/naw-downloader]
+    paths: ['dist/NawDownloader-signed.shortcut', '.github/workflows/ios-beta.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check source, signed file and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 ios/build.py
+          python3 -m unittest discover -s ios
+          echo '4740e4bc3f9a0be4b1b9c9dd0fadba6f6bbc0ecbfb2942e8cee44393e6cc3be2  NawDownloader.shortcut' | sha256sum -c -
+          echo '3af9c7e0f82dac8d2fcd9c15a464dbb3c280064e760ba6eced6ca3165426e1b1  dist/NawDownloader-signed.shortcut' | sha256sum -c -
+          gh release create ios-v0.1.0-beta.5 dist/NawDownloader-signed.shortcut \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'Naw Downloader • iPhone 0.1.0 beta 5' \
+            --notes 'Tải NawDownloader-signed.shortcut và mở bằng Phím tắt. Sao chép một danh sách link TikTok và Douyin rồi chạy phím tắt. Mỗi nhóm xử lý song song hai video. Tùy chọn gom video sẽ thay nội dung bảng nhớ tạm. Bản thử ký qua Shortcuty, 475 tác vụ đã đối chiếu. Chưa kiểm thử trên iPhone. Hỗ trợ thử nghiệm ảnh TikTok và video, âm thanh TikTok hoặc Douyin. Chỉ tải nội dung công khai bạn có quyền lưu. URL được gửi tới Render. SHA-256 3af9c7e0f82dac8d2fcd9c15a464dbb3c280064e760ba6eced6ca3165426e1b1'
