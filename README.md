@@ -1,6 +1,6 @@
 # Naw Downloader
 
-Công cụ xem trước và tải nội dung công khai mà người dùng có quyền lưu. Giao diện web dùng được trên điện thoại; phím tắt iOS chuyển liên kết sang trang xem trước.
+Công cụ xem trước và tải nội dung công khai mà người dùng có quyền lưu. Website và phím tắt iOS sử dụng chung API Render.
 
 - [Mở Naw Downloader](https://naw-downloader-api.onrender.com/preview)
 - [Kiểm tra máy chủ](https://naw-downloader-api.onrender.com/health)
@@ -19,7 +19,19 @@ Mở http://localhost:3000/preview. Khi triển khai Render, dùng build command
 
 ## Phím tắt trên iPhone
 
-Tạo phím tắt nhận URL hoặc văn bản từ bảng chia sẻ; khi không có đầu vào, lấy nội dung clipboard. Mã hóa URL bằng tác vụ URL Encode, ghép vào `https://naw-downloader-api.onrender.com/preview?url=` rồi dùng Open URLs. Trang web tự phân tích bằng POST. Nếu không có liên kết, hiển thị thông báo thay vì gửi yêu cầu.
+**Trạng thái thử nghiệm.** Chỉ cài tệp `NawDownloader-signed.shortcut` từ [Releases](https://github.com/Nawertyz1405/NawDownloader/releases) khi có bản đã ký. Mở bằng Phím tắt, kiểm tra các tác vụ rồi nhấn **Thêm phím tắt**. Nếu chưa có tệp này, bản cài chưa sẵn sàng.
+
+Chia sẻ bài đăng vào **Naw Downloader**, hoặc sao chép liên kết rồi chạy phím tắt. URL bài đăng được gửi tới Render. iOS có thể yêu cầu cấp quyền đọc bảng nhớ tạm, kết nối mạng, lưu vào Ảnh hoặc Tệp. Chỉ lưu nội dung công khai bạn được phép tải.
+
+- Ảnh TikTok dùng chỉ số trong bài. Chọn **Tải tất cả** hoặc **Chọn ảnh**. Mỗi nhóm tối đa ba ảnh, không giới hạn tổng số nhóm. Bài một ảnh bỏ qua menu.
+- Video Douyin có lựa chọn lưu video vào Ảnh hoặc M4A vào Tệp. Khả năng tải phụ thuộc vào nguồn ở thời điểm yêu cầu.
+- Nếu bị gián đoạn sau một số nhóm, kiểm tra Ảnh trước khi chọn lại phần còn thiếu.
+
+### Kiểm tra và ký cho người bảo trì
+
+Chạy `python3 ios/build.py` để tạo bản chưa ký, `python3 -m unittest discover -s ios` để kiểm tra cấu trúc và `node --test` để kiểm tra backend. Trên máy Mac tin cậy có Python 3, Shortcuts và iCloud đã đăng nhập, chạy `bash ios/sign.sh`. Tệp đầu ra chỉ được chuyển từ thư mục tạm khi lệnh Apple thành công, tệp có dữ liệu và có đầu AEA1. Không đưa thông tin đăng nhập lên GitHub.
+
+[Quy trình ký](.github/workflows/naw-ios.yml) thử ký trên macOS khi mã iOS thay đổi ở nhánh thử nghiệm. Chỉ khi bước ký thành công mới tạo GitHub prerelease. [Báo cáo và giới hạn](QA_IOS.md).
 
 ## API
 

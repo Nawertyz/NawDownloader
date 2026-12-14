@@ -1,0 +1,46 @@
+# Naw Downloader trên iPhone • 14/12/2026
+
+Bản thử ở nhánh `ios/naw-downloader`. Website và Render đang chạy chưa được thay đổi. Phép đo dưới đây dùng API Render đang hoạt động, không tính thời gian xử lý trên iPhone.
+
+## Đo trên cùng bài TikTok
+
+Mỗi lượt dùng một lần POST /api/inspect và cùng URL, snapshotId cho tất cả yêu cầu tải. So sánh ba ảnh đầu tiên trên cùng phiên. Thời gian tính từ lúc gọi tới lúc nhận xong phản hồi, gồm chi phí kết nối và đường truyền. Thứ tự thử luôn là tải riêng rồi tải nhóm. Cache có thể ảnh hưởng kết quả.
+
+| Lượt | Phân tích | Ba yêu cầu riêng | Một ZIP | Giảm thời gian tải |
+|---|---:|---:|---:|---:|
+| 1 | 11,692 s | 7,865 + 5,736 + 5,089 = 18,690 s | 6,635 s | 64,5% |
+| 2 | 6,634 s | 6,310 + 4,809 + 5,724 = 16,843 s | 5,835 s | 65,4% |
+
+Lượt 2 đối chiếu từng byte ba ảnh tải riêng với ba mục ZIP theo thứ tự. Tệp JPEG có kích thước 261418, 369638 và 273849 byte. ZIP có 905275 byte. Chạy lại bằng `python3 verify_ios.py --compare URL` với bài ảnh công khai có quyền lưu. Công cụ không ghi tệp ảnh ra đĩa. Chưa đạt mục tiêu phân tích dưới hai giây. Không có số đo từ phím tắt Naw cũ hoặc MonMedia trên thiết bị.
+
+Một lượt độc lập tải 9 ảnh qua 3 ZIP trong 6,526 + 6,062 + 6,344 giây sau 7,439 giây phân tích. Kiểm tra CRC, chữ ký định dạng ảnh và SHA-256 cho thấy 9 tệp khác nhau. Ba ảnh tối đa 24 MiB theo giới hạn 8 MiB mỗi ảnh, dưới mức 28 MiB của backend. Nhóm còn đúng một ảnh dùng /api/download/image. Với 15 và 34 ảnh cần lần lượt 5 và 12 yêu cầu tải nếu mọi nhóm thành công.
+
+## API thật
+
+| Mẫu | Quan sát | Phạm vi bản thử |
+|---|---|---|
+| TikTok một ảnh | 200 JPEG 494370 byte, tải 6,582 s | Bật ảnh |
+| TikTok 9 ảnh | Tải đủ trong phép thử trên. Có lượt khác trả 429 PHOTO_BUSY | Bật ảnh |
+| TikTok video | 422 UPSTREAM_RESTRICTED | Tắt |
+| Douyin video | 200 video/mp4, ftyp, 1942722 byte trong 10,743 s. Thử lại có 422. Mẫu khác trả VIDEO_METADATA_FAILED | Bật có điều kiện, thiếu ổn định |
+| Douyin âm thanh | 200 audio/mp4, 120947 byte trong 19,081 s. Mẫu khác 454205 byte, ffprobe nhận AAC, chưa xác nhận phát hết | Bật có điều kiện |
+| Douyin ảnh | Có lần nhận 34/34 mục hoặc 6/6 mục có downloadable, tải trả 500 hoặc 429. Có lần phân tích 422 | Tắt |
+| Instagram | 422 INSTAGRAM_PUBLIC_ACCESS_RESTRICTED | Tắt |
+| Threads | 200 nhưng loại unknown, không có mục tải được | Tắt |
+| Facebook | Đường dẫn trang video trả 422 SOCIAL_EXTRACTION_FAILED. Chưa kiểm tra bài video cụ thể | Tắt |
+| Pinterest, Xiaohongshu, X, Snapchat, YouTube, Bilibili | Kiểm tra định tuyến với URL mẫu trả 501 INSPECTOR_NOT_CONFIGURED | Tắt |
+| URL HTTP và snapshot sai | 400 UNSUPPORTED_URL và 409 INSPECTION_EXPIRED | Không tự phân tích lại |
+| Worker naw-downloader.nguyenyenngan1405.workers.dev | POST /api/shortcut/inspect trả 404 NOT_FOUND | Gọi thẳng Render |
+
+## Kiểm thử tự động
+
+- 107/107 kiểm thử Node.js đạt, gồm 98 kiểm thử sẵn có. HTTP cục bộ dùng CDN giả lập cho 1, 15, 34 ảnh và lựa chọn 32, 2, 18, 6. Kiểm tra URL lệch, phiên sai, chỉ số trùng, JSON giả ảnh, timeout, lỗi mạng và phiên video, âm thanh. Chưa xác định được nguyên nhân bên trong các phản hồi 500 trên Render.
+- 5/5 kiểm thử Python đạt. Kiểm tra tham chiếu UUID, nhóm điều khiển, trường JSON, biểu thức tách nhóm, lọc liên kết, đường dẫn báo lỗi. Không chạy trình thực thi Shortcuts của iOS.
+- Tệp tham khảo MonMedia(2).shortcut có vỏ AEA1, luồng LZFSE, Apple Archive và plist nhị phân với 116 tác vụ. Đã xem cách phân nhánh, kiểm tra phần mở rộng và lưu tệp. Một tác vụ mạng trong cấu trúc có thể chạy nhiều lần. Không dùng dịch vụ, nội dung riêng hoặc mã của tệp tham khảo.
+
+## Còn cần xác minh
+
+- [Thử ký trước đây](https://github.com/Nawertyz1405/NawDownloader/actions/runs/49211233793) qua plutil nhưng Apple CLI yêu cầu đăng nhập iCloud. [Lần ký bản 363 tác vụ trên macOS 15](https://github.com/Nawertyz1405/NawDownloader/actions/runs/49315959825). Không dùng plist chưa ký làm bản cài.
+- Chưa chạy trên iPhone. Cần xác nhận nhập phím tắt, clipboard, bảng chia sẻ, menu chọn nhiều, chuyển Boolean thành số, giải nén, quyền lưu, từ chối quyền, mất mạng, khởi động nguội, thông báo và số mục thực tế trong Ảnh. Chưa có bài thật 15 ảnh tải thành công.
+- Kiểm tra tệp trong phím tắt dựa vào phần mở rộng. Shortcuts có thể dừng trước khi đọc được lỗi HTTP hoặc trả Dictionary thiếu đuôi JSON. Mã kiểm tra MIME và nội dung ảnh nằm ở máy chủ. Đếm sau tác vụ lưu, chưa đọc lại thư viện Ảnh. Không tự chạy lại nhóm sau lỗi để tránh nhân đôi. Không có xem trước thumbnail. Không phát hiện nội dung giống nhau ở hai index khác nhau trong phím tắt.
+- Trường downloadable của video là false ngay cả ở mẫu tải được. Phím tắt kiểm tra loại video Douyin và dùng endpoint chuyên biệt để xác nhận tệp. Render hiện chỉ tái sử dụng snapshot ảnh. Nhánh thử bổ sung kiểm tra phiên video, âm thanh và dùng lại kết quả mở rộng liên kết. Nguồn phát còn cần truy vấn khi tải. Chưa chứng minh chất lượng cao nhất ở mọi nguồn.
