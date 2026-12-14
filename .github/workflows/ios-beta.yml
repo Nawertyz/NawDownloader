@@ -1,0 +1,28 @@
+name: Publish verified iOS beta
+on:
+  push:
+    branches: [ios/naw-downloader]
+    paths: ['dist/NawDownloader-signed.shortcut', '.github/workflows/ios-beta.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check source, signed file and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 ios/build.py
+          python3 -m unittest discover -s ios
+          echo '9459acaf76d90123aa35510ae1d0bcaaa47a8967021ddb697818c3a7eda722ac  NawDownloader.shortcut' | sha256sum -c -
+          echo '700b891ee910f509d85a9867bbfdbe3323deed9dc67356fce6da8ef1d26b3eb2  dist/NawDownloader-signed.shortcut' | sha256sum -c -
+          gh release create ios-v0.1.0-beta.1 dist/NawDownloader-signed.shortcut \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'Naw Downloader • iPhone 0.1.0 beta 1' \
+            --notes 'Tải NawDownloader-signed.shortcut và mở bằng Phím tắt. Bản thử ký qua Shortcuty, 363 tác vụ đã đối chiếu. Chưa kiểm thử trên iPhone. Hỗ trợ thử nghiệm ảnh TikTok và video, âm thanh Douyin. Chỉ tải nội dung công khai bạn có quyền lưu. URL được gửi tới Render. SHA-256 700b891ee910f509d85a9867bbfdbe3323deed9dc67356fce6da8ef1d26b3eb2'

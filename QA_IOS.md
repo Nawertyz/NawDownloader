@@ -2,6 +2,10 @@
 
 Bản thử ở nhánh `ios/naw-downloader`. Website và Render đang chạy chưa được thay đổi. Phép đo dưới đây dùng API Render đang hoạt động, không tính thời gian xử lý trên iPhone.
 
+## Bản thử đã ký qua Shortcuty
+
+[Tải tệp đã ký](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.1/NawDownloader-signed.shortcut). Dịch vụ ký trả HTTP 200, chế độ anyone và tệp AEA1 46184 byte. Mã SHA-256 của bản ký là `700b891ee910f509d85a9867bbfdbe3323deed9dc67356fce6da8ef1d26b3eb2`. Đã đối chiếu mã băm đầu vào và đầu ra, kiểm tra chuỗi chứng thư tới Apple Root CA G3 và giải nén để so sánh toàn bộ 363 tác vụ. Không thay đổi tác vụ. Phiên bản trình tạo được cập nhật, tên workflow được bỏ khỏi plist và có thêm hai danh sách trống về đầu ra và tác vụ nhanh. Chưa có kết quả xác thực chữ ký của ứng dụng Phím tắt trên iPhone.
+
 ## Đo trên cùng bài TikTok
 
 Mỗi lượt dùng một lần POST /api/inspect và cùng URL, snapshotId cho tất cả yêu cầu tải. So sánh ba ảnh đầu tiên trên cùng phiên. Thời gian tính từ lúc gọi tới lúc nhận xong phản hồi, gồm chi phí kết nối và đường truyền. Thứ tự thử luôn là tải riêng rồi tải nhóm. Cache có thể ảnh hưởng kết quả.
@@ -47,6 +51,6 @@ Một lượt độc lập tải 9 ảnh qua 3 ZIP trong 6,526 + 6,062 + 6,344 g
 
 ## Kết quả ký trên máy Mac của GitHub
 
-Cả [macos-latest](https://github.com/Nawertyz1405/NawDownloader/actions/runs/49315614533/job/151744713158) và [macos-15](https://github.com/Nawertyz1405/NawDownloader/actions/runs/49315959825/job/151745939047) tạo 363 tác vụ và báo `NawDownloader.shortcut: OK` khi kiểm tra plist. macOS 15 chạy đủ 5 kiểm thử Python. Lệnh Apple ở cả hai máy trả mã 1 với thông báo `In order to do this, you must be signed into iCloud.` Bước phát hành bị bỏ qua. Chưa có bản cài hoặc liên kết iCloud. Cần máy Mac tin cậy đã đăng nhập iCloud trong phiên người dùng chạy Shortcuts.
+Cả [macos-latest](https://github.com/Nawertyz1405/NawDownloader/actions/runs/49315614533/job/151744713158) và [macos-15](https://github.com/Nawertyz1405/NawDownloader/actions/runs/49315959825/job/151745939047) tạo 363 tác vụ và báo `NawDownloader.shortcut: OK` khi kiểm tra plist. macOS 15 chạy đủ 5 kiểm thử Python. Lệnh Apple ở cả hai máy trả mã 1 với thông báo `In order to do this, you must be signed into iCloud.` Bước phát hành bị bỏ qua. Hai máy này chưa tạo được bản cài hoặc liên kết iCloud. Cần máy Mac tin cậy đã đăng nhập iCloud trong phiên người dùng chạy Shortcuts.
 
 SHA-256 của plist chưa ký tạo trên Linux từ bản mã đã kiểm tra là `9459acaf76d90123aa35510ae1d0bcaaa47a8967021ddb697818c3a7eda722ac`. Giá trị này chỉ dùng để đối chiếu bản dựng, không xác thực chữ ký Apple.
