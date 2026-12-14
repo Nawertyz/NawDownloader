@@ -2,6 +2,15 @@
 
 Bản thử ở nhánh `ios/naw-downloader`. Website và Render đang chạy chưa được thay đổi. Phép đo dưới đây dùng API Render đang hoạt động, không tính thời gian xử lý trên iPhone.
 
+## Beta 4 • Ảnh Douyin
+
+[Tải Beta 4](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.4/NawDownloader-signed.shortcut) • SHA-256 `9317726c4d2267a15ce8c8e0cf6e96631ae82598cfdfdddd3343b5007529f401`. Đã đối chiếu 419 tác vụ và chuỗi chứng thư sau khi ký.
+
+- Beta 3 chỉ nhận TikTok ở nhánh ảnh. Beta 4 hỗ trợ thêm Douyin, kiểm tra downloadable, originalSourceKind và URL gốc HTTPS trên douyinpic.com. Chỉ tải mục đã chọn. Dữ liệu phải qua tác vụ nhận diện ảnh trước khi lưu. Trên iOS có thể phát sinh quyền mạng riêng cho từng tên miền.
+- Thử thực tế một bài một ảnh. Lần đầu phân tích trả 422, lần kế tiếp có phiên hợp lệ. Render trả 500 khi tải ảnh. URL gốc trả 200 WebP hợp lệ. Đã kiểm tra mẫu URL trên 44 mục thuộc 5 bài, không đồng nghĩa đã tải hết 44 ảnh.
+- 14 kiểm thử Python và 107 kiểm thử Node đạt. Kiểm thử mới bao gồm URL lẫn tiếng Trung, lựa chọn chỉ số không liên tiếp và kiểm tra tên miền. Chưa chạy bản này trên iPhone. Chưa xác nhận mọi máy chủ ảnh luôn hoạt động. Thiết bị có thể tự dừng trước khi đọc lỗi HTTP.
+- Các kết quả phía dưới thuộc phiên bản cũ.
+
 ## Beta 3 • Sửa điều kiện kiểm tra dữ liệu
 
 [Tải Beta 3](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.3/NawDownloader-signed.shortcut). SHA-256 `8d293f1679578b56685c11cbbcaf678283ed0f598180411f9d6e30793fb817d8`.

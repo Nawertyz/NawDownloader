@@ -19,12 +19,13 @@ Mở http://localhost:3000/preview. Khi triển khai Render, dùng build command
 
 ## Phím tắt trên iPhone
 
-[Tải NawDownloader-signed.shortcut • Beta 3](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.3/NawDownloader-signed.shortcut)
+[Tải NawDownloader-signed.shortcut • Beta 4](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.4/NawDownloader-signed.shortcut)
 
-Mở tệp bằng Phím tắt, kiểm tra tác vụ rồi nhấn **Thêm phím tắt**. Có thể đổi tên thành **Naw Downloader** nếu iOS dùng tên tệp. Bản thử đã ký qua Shortcuty và đối chiếu đủ 362 tác vụ. Chưa xác minh trên iPhone thật.
+Mở tệp bằng Phím tắt, kiểm tra tác vụ rồi nhấn **Thêm phím tắt**. Có thể đổi tên thành **Naw Downloader** nếu iOS dùng tên tệp. Bản thử đã ký qua Shortcuty và đối chiếu đủ 419 tác vụ. Chưa xác minh trên iPhone thật.
 
 Trong TikTok, chọn **Chia sẻ → Thêm → NawDownloader-signed** (hoặc tên đã đổi), hoặc sao chép liên kết rồi chạy phím tắt. URL bài đăng được gửi tới Render. iOS có thể yêu cầu cấp quyền đọc bảng nhớ tạm, kết nối mạng, lưu vào Ảnh hoặc Tệp. Chỉ lưu nội dung công khai bạn được phép tải.
 
+- Ảnh Douyin tải trực tiếp từ URL gốc HTTPS thuộc douyinpic.com do API trả về. iOS có thể hỏi quyền kết nối từng máy chủ ảnh. Nếu lần phân tích Douyin đầu tiên báo thiếu dữ liệu công khai và chưa có phiên, phím tắt thử lại một lần.
 - Ảnh TikTok dùng chỉ số trong bài. Chọn **Tải tất cả** hoặc **Chọn ảnh**. Mỗi nhóm tối đa ba ảnh, không giới hạn tổng số nhóm. Bài một ảnh bỏ qua menu.
 - Video TikTok và Douyin có lựa chọn lưu video vào Ảnh hoặc M4A vào Tệp. Khả năng tải phụ thuộc vào nguồn ở thời điểm yêu cầu.
 - Nếu bị gián đoạn sau một số nhóm, kiểm tra Ảnh trước khi chọn lại phần còn thiếu.

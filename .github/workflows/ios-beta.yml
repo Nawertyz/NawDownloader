@@ -20,9 +20,9 @@ jobs:
           set -euo pipefail
           python3 ios/build.py
           python3 -m unittest discover -s ios
-          echo '30d9b9193091ba7144805015e76c025f0fa6deb967fbd05ba0d6d1a58589853c  NawDownloader.shortcut' | sha256sum -c -
-          echo '8d293f1679578b56685c11cbbcaf678283ed0f598180411f9d6e30793fb817d8  dist/NawDownloader-signed.shortcut' | sha256sum -c -
-          gh release create ios-v0.1.0-beta.3 dist/NawDownloader-signed.shortcut \
+          echo 'e023c106265dd6cddd5e4779570be8ce94c60a9a3dd61559ccca2d7fc3e22434  NawDownloader.shortcut' | sha256sum -c -
+          echo '9317726c4d2267a15ce8c8e0cf6e96631ae82598cfdfdddd3343b5007529f401  dist/NawDownloader-signed.shortcut' | sha256sum -c -
+          gh release create ios-v0.1.0-beta.4 dist/NawDownloader-signed.shortcut \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'Naw Downloader • iPhone 0.1.0 beta 3' \
-            --notes 'Tải NawDownloader-signed.shortcut và mở bằng Phím tắt. Sửa điều kiện đảo ngược khiến liên kết hợp lệ bị từ chối. Bản thử ký qua Shortcuty, 362 tác vụ đã đối chiếu. Chưa kiểm thử trên iPhone. Hỗ trợ thử nghiệm ảnh TikTok và video, âm thanh TikTok hoặc Douyin. Chỉ tải nội dung công khai bạn có quyền lưu. URL được gửi tới Render. SHA-256 8d293f1679578b56685c11cbbcaf678283ed0f598180411f9d6e30793fb817d8'
+            --title 'Naw Downloader • iPhone 0.1.0 beta 4' \
+            --notes 'Tải NawDownloader-signed.shortcut và mở bằng Phím tắt. Hỗ trợ ảnh Douyin tải trực tiếp từ douyinpic.com. iOS có thể hỏi quyền kết nối tên miền ảnh. Bản thử ký qua Shortcuty, 419 tác vụ đã đối chiếu. Chưa kiểm thử trên iPhone. Hỗ trợ thử nghiệm ảnh TikTok và video, âm thanh TikTok hoặc Douyin. Chỉ tải nội dung công khai bạn có quyền lưu. URL được gửi tới Render. SHA-256 9317726c4d2267a15ce8c8e0cf6e96631ae82598cfdfdddd3343b5007529f401'

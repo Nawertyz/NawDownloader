@@ -39,7 +39,7 @@ class Guards(unittest.TestCase):
         seen=set()
         for i,p in enumerate(self.params):
             pattern=p.get('WFMatchTextPattern')
-            if not pattern:continue
+            if not isinstance(pattern,str):continue
             if pattern=='^json$':cases=[('json',True),('mp4',False)]
             elif 'Ảnh' in pattern and '(?=' in pattern:cases=[('Ảnh 1\nẢnh 1',True),('Ảnh 1\nẢnh 2',False)]
             elif pattern in ('^mp4$','^m4a$','^zip$','^(jpe?g|png|webp)$'):
@@ -49,3 +49,50 @@ class Guards(unittest.TestCase):
             for value,expected in cases:
                 self.assertEqual(taken(self.params[i+1],re.findall(pattern,value)),expected,pattern)
         self.assertEqual(len(seen),6)
+    def test_photo_platform_gate(self):
+        platform=next(p['UUID'] for p in self.params if p.get('WFDictionaryKey')=='platform')
+        begin=next(i for i,p in enumerate(self.params) if p.get('WFConditionalActionString')=='image')
+        end=next(i for i,a in enumerate(self.actions) if a['WFWorkflowActionIdentifier'].endswith('.repeat.each'))
+        guards=[(i,p) for i,p in enumerate(self.params) if begin<i<end and 'WFMatchTextPattern' in p]
+        self.assertEqual(len(guards),1)
+        i,g=guards[0]
+        self.assertEqual(g['text']['Value']['attachmentsByRange']['{0, 1}']['OutputUUID'],platform)
+        for name in ['douyin','tiktok','other','douyin.example','']:
+            matches=re.findall(g['WFMatchTextPattern'],name)
+            self.assertEqual(taken(self.params[i+1],matches),name not in ['tiktok','douyin'])
+        self.assertTrue(any(p.get('WFDictionaryKey')=='downloadable' for p in self.params[end:]))
+    def test_douyin_share_with_caption(self):
+        url='https://v.douyin.com/Example_42/'
+        payload='5.87 复制打开抖音，看看【示例的图文作品】# 花束... '+url+' E@x 04/06 :4pm xse:/'
+        self.assertEqual(re.findall(self.params[0]['WFMatchTextPattern'],payload),[url])
+    def test_original_only(self):
+        i,= [j for j,p in enumerate(self.params) if p.get('WFHTTPMethod')=='GET']
+        token=self.params[i]['WFURL']['Value']['attachmentsByRange']['{0, 1}']
+        j=next(n for n,p in enumerate(self.params) if p['UUID']==token['OutputUUID'])
+        pattern=self.params[j]['WFMatchTextPattern']
+        src=self.params[j]['text']['Value']['attachmentsByRange']['{0, 1}']
+        self.assertTrue(any(p.get('WFDictionaryKey')=='originalUrl' and p['UUID']==src['OutputUUID'] for p in self.params))
+        self.assertNotIn('thumbnail',[p.get('WFDictionaryKey') for p in self.params])
+        for url in ['https://p5-ex-gddgtc-sign.douyinpic.com/a.image?x=1&y=2','https://p9-sign.douyinpic.com/ab']:
+            self.assertEqual(re.findall(pattern,url),[url])
+        for url in ['https://douyinpic.com.evil.org/x','http://douyinpic.com/a','https://douyinpic.com@invalid.test/a','https://localhost/a','https://douyinpic.com/a b']:
+            self.assertFalse(re.findall(pattern,url))
+        self.assertTrue(self.actions[i+1]['WFWorkflowActionIdentifier'].endswith('detect.images'))
+    def test_sparse_douyin_selection(self):
+        pattern=next(p['WFMatchTextPattern'] for p in self.params if isinstance(p.get('WFMatchTextPattern'),dict))
+        def selected(ids,chosen):
+            return [i for i in ids if re.search(pattern['Value']['string'].replace('\ufffc',str(i)),chosen)]
+        self.assertEqual(selected([1,2,11,23],'Ảnh 11\nẢnh 23'),[11,23])
+        for n in (1,6,15,34):
+            ids=list(range(1,n+1))
+            self.assertEqual(selected(ids,'\n'.join('Ảnh '+str(i) for i in ids)),ids)
+    def test_recovery_requires_failure_and_no_snapshot(self):
+        calls=[i for i,p in enumerate(self.params) if str(p.get('WFURL')).endswith('/api/inspect')]
+        self.assertEqual(len(calls),2)
+        body=self.params[calls[0]+1:calls[1]]
+        self.assertEqual([p['WFDictionaryKey'] for p in body if 'WFDictionaryKey' in p],['ok','snapshotId','error'])
+        gates=[p for p in body if 'WFCondition' in p]
+        self.assertEqual([p['WFCondition'] for p in gates],[4,101,4])
+        self.assertEqual(gates[0]['WFNumberValue'],0)
+        self.assertEqual(gates[2]['WFConditionalActionString'],'DOUYIN_PUBLIC_METADATA_UNAVAILABLE')
+        self.assertFalse(any(p.get('WFControlFlowMode')==2 for p in body))
