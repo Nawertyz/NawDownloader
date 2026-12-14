@@ -33,6 +33,9 @@ class Workflow(unittest.TestCase):
             self.assertEqual(p['WFHTTPMethod'],'POST')
             fields=p['WFJSONValues']['Value']['WFDictionaryFieldValueItems']
             keys={x['WFKey']['Value']['string']:x for x in fields}
+            if p['WFURL']==API+'download/videos':
+                self.assertEqual(set(keys),{'urls'})
+                continue
             self.assertIn('url',keys)
             if 'download/' in p['WFURL']:self.assertIn('snapshotId',keys)
             if 'index' in keys:self.assertEqual(keys['index']['WFItemType'],3)
@@ -53,7 +56,7 @@ class Workflow(unittest.TestCase):
         actions=[a['WFWorkflowActionIdentifier'].split('actions.')[-1] for a in A]
         self.assertNotIn('openurl',actions)
         self.assertEqual(actions[0],'text.match')
-        self.assertFalse(set(actions)&{'ask','getclipboard','detect.link'})
+        self.assertFalse(set(actions)&{'ask','detect.link'})
         self.assertEqual(workflow['WFWorkflowNoInputBehavior']['Name'],'WFWorkflowNoInputBehaviorGetClipboard')
         self.assertIn('ActionExtension',workflow['WFWorkflowTypes'])
         first=A[0]['WFWorkflowActionParameters']['text']

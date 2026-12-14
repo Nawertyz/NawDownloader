@@ -102,8 +102,43 @@ def download(kind,pattern,ids=()):
 
 # Match directly in the iOS share payload. No-input handling belongs to Shortcuts.
 shared=token(dict(Type='ExtensionInput'))
-links=match(shared,r"""(?i)https://(?:(?:(?:www|vm|vt)\.)?tiktok\.com|(?:(?:www|v|m)\.)?douyin\.com|(?:www\.)?iesdouyin\.com)/[^\s<>"，。；、！？【】]+(?<![.,;!?)])""")
+URL_PATTERN=r"""(?i)https://(?:(?:(?:www|vm|vt)\.)?tiktok\.com|(?:(?:www|v|m)\.)?douyin\.com|(?:www\.)?iesdouyin\.com)/[^\s<>"，。；、！？【】]+(?<![.,;!?)])"""
+links=match(shared,URL_PATTERN)
 require(links,'Cần liên kết TikTok hoặc Douyin công khai.')
+# Normalize multi-line input without forwarding captions or clipboard contents.
+def lines(v):
+    return act('text.combine',**{'Show-text':True},text=v,WFTextSeparator='New Lines')
+def unique(v):
+    # Case-sensitive URL paths. Only full lines can be duplicates.
+    return match(lines(v),r'(?m)^(?-i:(https://[^\r\n]+)$(?![\s\S]*^\1$))')
+def run_batch(urls):
+    total=count(urls)
+    put('NawCount',act('number',WFNumberActionNumber='0'))
+    put('NawHashes',act('gettext',WFTextActionText='start'))
+    pairs=match(lines(urls),r'https://[^\r\n]+(?:\r?\nhttps://[^\r\n]+)?')
+    outer=group('repeat.each',WFInput=pairs)
+    field=dict(WFKey=text('urls'),WFItemType=0,WFValue=text(var('Repeat Item')))
+    archive=act('downloadurl',WFURL=API+'download/videos',WFHTTPMethod='POST',
+        WFHTTPBodyType='JSON',WFJSONValues=dict(WFSerializationType='WFDictionaryFieldValue',
+        Value=dict(WFDictionaryFieldValueItems=[field])))
+    # A failed pair returns JSON. Ignore it and proceed with the remaining pairs.
+    valid=cond(match(extension(archive),'^zip$'),op=HAS_VALUE)
+    files=act('unzip',WFArchive=archive)
+    inner=group('repeat.each',WFInput=files)
+    movie=var('Repeat Item 2')
+    mp4=cond(match(extension(movie),'^mp4$'),op=HAS_VALUE)
+    digest=act('hash',WFInput=movie,WFHashType='SHA256')
+    fresh=cond(match(var('NawHashes'),text('(?m)^',digest,'$')),op=IS_EMPTY)
+    act('savetocameraroll',WFInput=movie)
+    put('NawHashes',act('gettext',WFTextActionText=text(var('NawHashes'),'\n',digest)))
+    put('NawCount',act('math',WFMathOperation='+',WFInput=var('NawCount'),WFMathOperand=1))
+    end(fresh);end(mp4);act('nothing');end(inner);end(valid);act('nothing');end(outer)
+    notify(text('Đã lưu ',var('NawCount'),' video từ ',total,' liên kết.'))
+    act('exit')
+
+multiple=cond(count(links),1,2)
+run_batch(unique(links))
+end(multiple)
 put('url',act('getitemfromlist',WFInput=links,WFItemSpecifier='First Item'))
 initial=act('detect.dictionary',WFInput=post('inspect'))
 put('inspection',initial)
@@ -132,7 +167,23 @@ first=act('getitemfromlist',WFInput=items,WFItemSpecifier='First Item')
 check(get(first,'kind'),'video','Bài đăng không có video.')
 # Video metadata marks downloadable=false even on successful downloads.
 # The dedicated endpoints independently validate eligibility.
-menu=choose('Tải video\nTải âm thanh','Chọn định dạng')
+queue_label='Gom video vào bảng nhớ tạm'
+menu=choose('Tải video\nTải âm thanh\n'+queue_label,'Chọn định dạng')
+queue=cond(menu,queue_label)
+clip=act('getclipboard')
+marker='Naw Downloader • Hàng đợi'
+previous=cond(match(clip,'^Naw Downloader • Hàng đợi\\r?\\n'),op=HAS_VALUE)
+put('NawList',act('gettext',WFTextActionText=text(clip,'\n',var('url'))))
+mode(previous,1)
+put('NawList',var('url'))
+end(previous)
+pending=unique(match(var('NawList'),URL_PATTERN))
+new_clip=act('gettext',WFTextActionText=text(marker,'\n',lines(pending)))
+act('setclipboard',WFInput=new_clip,WFLocalOnly=True)
+notify(text('Đã gom ',count(pending),' link. Chạy Naw Downloader để tải cả danh sách.'))
+act('exit')
+end(queue)
+
 v=cond(menu,'Tải video')
 movie=download('video','^mp4$')
 act('savetocameraroll',WFInput=movie);notify('Đã lưu 1 video vào Ảnh.')

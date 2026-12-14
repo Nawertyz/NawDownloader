@@ -1,6 +1,20 @@
 # Naw Downloader trên iPhone • 14/12/2026
 
-Bản thử ở nhánh `ios/naw-downloader`. Website và Render đang chạy chưa được thay đổi. Phép đo dưới đây dùng API Render đang hoạt động, không tính thời gian xử lý trên iPhone.
+## Beta 5 • Tải nhiều video
+
+[Bản đã ký](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.5/NawDownloader-signed.shortcut) • SHA-256 `3af9c7e0f82dac8d2fcd9c15a464dbb3c280064e760ba6eced6ca3165426e1b1`. Đã đối chiếu 475 tác vụ và chuỗi chứng thư. Backend triển khai trên Render từ main tại a4b305c. Giữ nguyên luồng đơn của Beta 4 và thêm lựa chọn gom video sau khi phân tích. Hàng đợi dùng bảng nhớ tạm cục bộ và chỉ gửi các URL đã lọc khi tải.
+
+| Thử nghiệm API Render | Kết quả thực tế |
+|---|---|
+| Một link TikTok và một link Douyin | 42,63 giây, ZIP 2.448.104 byte, kiểm tra CRC và ffprobe. Hai MP4 HEVC 1080 × 1920 và H.264 720 × 1280 đều có AAC |
+| Bài ảnh và video Douyin | 10,43 giây, ZIP chỉ có một MP4 đúng nội dung |
+| Chỉ có bài ảnh | JSON NO_USABLE_VIDEO, không tạo video |
+
+Kiểm thử tự động đạt 103 trên main, 112 Node và 17 Python trên nhánh iOS. Các bộ Node có phần trùng nhau. Đã thử đồng thời hai tác vụ giả lập, giải phóng khóa khi lỗi, nhận diện kết quả trùng và chia danh sách 2, 3, 15, 34, 101 link. Thời gian API chưa bao gồm thao tác trên thiết bị.
+
+Chưa kiểm thử iPhone, bao gồm quyền truy cập, hàng đợi, giải nén và lưu. Nếu máy chủ bận, trả lỗi JSON hoặc không có tệp, nhóm đó được bỏ qua. Nếu iOS ngắt mạng hoặc ngừng phím tắt, các nhóm còn lại chưa được tải. Chống trùng URL chính xác và so sánh SHA-256 trong một lượt, không kiểm tra video có sẵn trong thư viện.
+
+Các kết quả bên dưới là lịch sử thử nghiệm trước Beta 5.
 
 ## Beta 4 • Ảnh Douyin
 

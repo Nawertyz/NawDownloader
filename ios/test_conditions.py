@@ -17,7 +17,10 @@ class Guards(unittest.TestCase):
         self.assertTrue(self.actions[2]['WFWorkflowActionIdentifier'].endswith('.alert'))
         self.assertTrue(self.actions[3]['WFWorkflowActionIdentifier'].endswith('.exit'))
         self.assertEqual(self.params[4]['GroupingIdentifier'],guard['GroupingIdentifier'])
-        self.assertTrue(self.params[7]['WFURL'].endswith('/api/inspect'))
+        self.assertEqual(self.params[6]['WFCondition'],2)
+        self.assertEqual(self.params[6]['WFNumberValue'],1)
+        close=next(i for i,p in enumerate(self.params) if p.get('GroupingIdentifier')==self.params[6]['GroupingIdentifier'] and p.get('WFControlFlowMode')==2)
+        self.assertTrue(self.params[close+3]['WFURL'].endswith('/api/inspect'))
         for url in ['https://vt.tiktok.com/ZSswNWY9g/', 'https://www.tiktok.com/@name/video/123?x=1&y=2','https://v.douyin.com/abc/']:
             for shared in (url,'Xem video đầy đủ ngay! '+url+' TikTok'):
                 result=re.findall(regex,shared)
@@ -39,7 +42,7 @@ class Guards(unittest.TestCase):
         seen=set()
         for i,p in enumerate(self.params):
             pattern=p.get('WFMatchTextPattern')
-            if not isinstance(pattern,str):continue
+            if not isinstance(pattern,str) or i<next(j for j,k in enumerate(self.params) if str(k.get('WFURL')).endswith('/api/inspect')):continue
             if pattern=='^json$':cases=[('json',True),('mp4',False)]
             elif 'Ảnh' in pattern and '(?=' in pattern:cases=[('Ảnh 1\nẢnh 1',True),('Ảnh 1\nẢnh 2',False)]
             elif pattern in ('^mp4$','^m4a$','^zip$','^(jpe?g|png|webp)$'):
@@ -52,7 +55,7 @@ class Guards(unittest.TestCase):
     def test_photo_platform_gate(self):
         platform=next(p['UUID'] for p in self.params if p.get('WFDictionaryKey')=='platform')
         begin=next(i for i,p in enumerate(self.params) if p.get('WFConditionalActionString')=='image')
-        end=next(i for i,a in enumerate(self.actions) if a['WFWorkflowActionIdentifier'].endswith('.repeat.each'))
+        end=next(i for i,a in enumerate(self.actions) if i>begin and a['WFWorkflowActionIdentifier'].endswith('.repeat.each'))
         guards=[(i,p) for i,p in enumerate(self.params) if begin<i<end and 'WFMatchTextPattern' in p]
         self.assertEqual(len(guards),1)
         i,g=guards[0]
@@ -79,7 +82,7 @@ class Guards(unittest.TestCase):
             self.assertFalse(re.findall(pattern,url))
         self.assertTrue(self.actions[i+1]['WFWorkflowActionIdentifier'].endswith('detect.images'))
     def test_sparse_douyin_selection(self):
-        pattern=next(p['WFMatchTextPattern'] for p in self.params if isinstance(p.get('WFMatchTextPattern'),dict))
+        pattern=next(p['WFMatchTextPattern'] for p in self.params if isinstance(p.get('WFMatchTextPattern'),dict) and 'Ảnh' in str(p))
         def selected(ids,chosen):
             return [i for i in ids if re.search(pattern['Value']['string'].replace('\ufffc',str(i)),chosen)]
         self.assertEqual(selected([1,2,11,23],'Ảnh 11\nẢnh 23'),[11,23])
@@ -96,3 +99,33 @@ class Guards(unittest.TestCase):
         self.assertEqual(gates[0]['WFNumberValue'],0)
         self.assertEqual(gates[2]['WFConditionalActionString'],'DOUYIN_PUBLIC_METADATA_UNAVAILABLE')
         self.assertFalse(any(p.get('WFControlFlowMode')==2 for p in body))
+    def test_batch_pairs_and_exact_duplicate_urls(self):
+        patterns=[p['WFMatchTextPattern'] for p in self.params if isinstance(p.get('WFMatchTextPattern'),str)]
+        unique=next(s for s in patterns if '(?-i:' in s)
+        pair=next(s for s in patterns if s.startswith('https://'))
+        for n in (2,3,15,34,101):
+            urls=['https://vt.tiktok.com/Item'+str(i)+'/?a=b&c=d' for i in range(n)]
+            selected=re.findall(unique,'\n'.join([urls[0]]+urls))
+            self.assertEqual(selected,urls)
+            pairs=re.findall(pair,'\n'.join(selected))
+            self.assertEqual(len(pairs),(n+1)//2)
+            self.assertEqual([v for p in pairs for v in p.splitlines()],urls)
+        self.assertEqual(len(re.findall(unique,'https://vt.tiktok.com/A/\nhttps://vt.tiktok.com/a/')),2)
+    def test_mp4_save_requires_zip_and_new_digest(self):
+        i,=[j for j,p in enumerate(self.params) if str(p.get('WFURL')).endswith('/download/videos')]
+        actions=[a['WFWorkflowActionIdentifier'].split('actions.')[-1] for a in self.actions]
+        end=actions.index('exit',i)
+        block=actions[i:end]
+        self.assertEqual(block.count('notification'),1)
+        self.assertEqual(block.count('savetocameraroll'),1)
+        self.assertLess(block.index('savetocameraroll'),block.index('math'))
+        self.assertLess(block.index('hash'),block.index('savetocameraroll'))
+        guards=[p for p in self.params[i:end] if 'WFCondition' in p]
+        self.assertEqual([p['WFCondition'] for p in guards],[100,100,101])
+        self.assertEqual([p['WFMatchTextPattern'] for p in self.params[i:end] if isinstance(p.get('WFMatchTextPattern'),str)],['^zip$','^mp4$'])
+    def test_queue_only_on_explicit_choice(self):
+        actions=[a['WFWorkflowActionIdentifier'].split('actions.')[-1] for a in self.actions]
+        i=actions.index('getclipboard')
+        self.assertEqual(self.params[i-1]['WFConditionalActionString'],'Gom video vào bảng nhớ tạm')
+        self.assertTrue(self.params[actions.index('setclipboard')]['WFLocalOnly'])
+        self.assertNotIn('downloadurl',actions[i:actions.index('exit',i)])
