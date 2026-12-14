@@ -1,0 +1,37 @@
+name: Apple Shortcut signing probe
+on:
+  push:
+    branches: [shortcut-signing-test]
+    paths: ['.github/workflows/shortcut-signing-test.yml']
+jobs:
+  sign:
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - name: Generate harmless test shortcut
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          Path("unsigned.shortcut").write_bytes(plistlib.dumps({
+              "WFWorkflowActions":[{"WFWorkflowActionIdentifier":"is.workflow.actions.gettext","WFWorkflowActionParameters":{"WFTextActionText":"Naw Downloader signing test"}}],
+              "WFWorkflowClientVersion":"2600",
+              "WFWorkflowMinimumClientVersion":900,
+              "WFWorkflowMinimumClientVersionString":"900",
+              "WFWorkflowIcon":{"WFWorkflowIconStartColor":4282601983,"WFWorkflowIconGlyphNumber":59511},
+              "WFWorkflowTypes":[],
+              "WFWorkflowInputContentItemClasses":[],
+              "WFWorkflowHasOutputFallback":False,
+              "WFWorkflowImportQuestions":[]
+          },fmt=plistlib.FMT_BINARY))
+          PY
+          plutil -lint unsigned.shortcut
+      - name: Sign using Apple CLI
+        run: |
+          /usr/bin/shortcuts sign --mode anyone --input unsigned.shortcut --output signed-test.shortcut
+          test -s signed-test.shortcut
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signing-test-only
+          path: signed-test.shortcut
+          retention-days: 3
