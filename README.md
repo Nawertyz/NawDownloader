@@ -19,7 +19,7 @@ Mở http://localhost:3000/preview. Khi triển khai Render, dùng build command
 
 ## Phím tắt trên iPhone
 
-[Tải NawDownloader-signed.shortcut • Beta 2](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.2/NawDownloader-signed.shortcut)
+[Tải NawDownloader-signed.shortcut • Beta 3](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.3/NawDownloader-signed.shortcut)
 
 Mở tệp bằng Phím tắt, kiểm tra tác vụ rồi nhấn **Thêm phím tắt**. Có thể đổi tên thành **Naw Downloader** nếu iOS dùng tên tệp. Bản thử đã ký qua Shortcuty và đối chiếu đủ 362 tác vụ. Chưa xác minh trên iPhone thật.
 

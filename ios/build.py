@@ -4,6 +4,8 @@ import plistlib, uuid
 
 API = 'https://naw-downloader-api.onrender.com/api/'
 A = []
+HAS_VALUE = 100
+IS_EMPTY = 101
 def uid(label):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, API+str(len(A))+label)).upper()
 def token(value):
@@ -50,7 +52,7 @@ def stop(msg):
     act('alert',WFAlertActionTitle='Naw Downloader',WFAlertActionMessage=msg,WFAlertActionCancelButtonShown=False)
     act('exit')
 def require(v,msg):
-    g=cond(v,op=100); stop(msg); end(g)
+    g=cond(v,op=IS_EMPTY); stop(msg); end(g)
 def check(v,value,msg):
     require(v,msg)
     g=cond(v,value,5); stop(msg); end(g)
@@ -84,8 +86,8 @@ def extension(f):
 def download(kind,pattern,ids=()):
     f=post('download/'+kind,ids)
     ext=extension(f)
-    bad=cond(match(ext,pattern),op=100)
-    js=cond(match(ext,'^json$'),op=101)
+    bad=cond(match(ext,pattern),op=IS_EMPTY)
+    js=cond(match(ext,'^json$'),op=HAS_VALUE)
     errors(act('detect.dictionary',WFInput=f),'Không tải được tệp từ nguồn công khai.',{
         'INSPECTION_EXPIRED':'Phiên tải đã hết hạn. Chạy lại phím tắt.',
         **({'VIDEO_METADATA_FAILED':'Không đọc được thông tin video.',
@@ -155,7 +157,7 @@ end(all_photos);end(single)
 require(var('chosen'),'Chưa chọn ảnh.')
 joined=act('text.combine',**{'Show-text':True},text=var('chosen'),WFTextSeparator='New Lines')
 dup=match(joined,r'(?m)^(Ảnh [0-9]+)$(?=[\s\S]*^\1$)')
-bad=cond(dup,op=101);stop('Danh sách có ảnh trùng.');end(bad)
+bad=cond(dup,op=HAS_VALUE);stop('Danh sách có ảnh trùng.');end(bad)
 # Three 8 MiB originals fit the 28 MiB server budget.
 chunks=match(joined,r'Ảnh [0-9]+(?:\s+Ảnh [0-9]+){0,2}')
 outer=group('repeat.each',WFInput=chunks)

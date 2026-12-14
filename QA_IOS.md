@@ -2,6 +2,14 @@
 
 Bản thử ở nhánh `ios/naw-downloader`. Website và Render đang chạy chưa được thay đổi. Phép đo dưới đây dùng API Render đang hoạt động, không tính thời gian xử lý trên iPhone.
 
+## Beta 3 • Sửa điều kiện kiểm tra dữ liệu
+
+[Tải Beta 3](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.3/NawDownloader-signed.shortcut). SHA-256 `8d293f1679578b56685c11cbbcaf678283ed0f598180411f9d6e30793fb817d8`.
+
+Beta 2 dùng nhầm mã 100 (có giá trị) khi kiểm tra dữ liệu trống. Vì vậy liên kết khớp mẫu lại kích hoạt cảnh báo và kết thúc trước POST /api/inspect. So sánh hai bản cho thấy chỉ 28 điều kiện thay đổi, trong đó có kiểm tra URL, trường bắt buộc, đuôi tệp và chỉ số trùng. Mã kiểm tra trống là 101.
+
+Ba kiểm thử hồi quy trong ios/test_conditions.py tái hiện lỗi với bản dựng Beta 2 và đạt sau khi sửa. Tổng cộng 9/9 kiểm thử Python, 107/107 kiểm thử Node đạt. Đã đối chiếu 362 tác vụ sau ký và kiểm tra chuỗi chứng thư. Kiểm thử mô phỏng điều kiện trong plist, chưa thực thi trên iPhone. Các số đo API dưới đây thuộc các lần trước.
+
 ## Beta 2 • Nhận liên kết TikTok
 
 [Beta 2 đã ký](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.2/NawDownloader-signed.shortcut) • SHA-256 `97ec0fba1b3f60dab6dad978b6b218156996d087057aa5a2bdb3eadf3a1baaef`. Chuỗi chứng thư tới Apple Root CA G3 và 362 tác vụ đã đối chiếu. Tệp chỉ chứa mã phím tắt. Không gửi ảnh màn hình tới dịch vụ ký.
