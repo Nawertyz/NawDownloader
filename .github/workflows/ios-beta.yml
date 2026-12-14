@@ -20,9 +20,9 @@ jobs:
           set -euo pipefail
           python3 ios/build.py
           python3 -m unittest discover -s ios
-          echo '9459acaf76d90123aa35510ae1d0bcaaa47a8967021ddb697818c3a7eda722ac  NawDownloader.shortcut' | sha256sum -c -
-          echo '700b891ee910f509d85a9867bbfdbe3323deed9dc67356fce6da8ef1d26b3eb2  dist/NawDownloader-signed.shortcut' | sha256sum -c -
-          gh release create ios-v0.1.0-beta.1 dist/NawDownloader-signed.shortcut \
+          echo 'fe14ef8b7cb28d24fe1f5875b1c8773925c635f8df74daef9e8af7ac63689faa  NawDownloader.shortcut' | sha256sum -c -
+          echo '97ec0fba1b3f60dab6dad978b6b218156996d087057aa5a2bdb3eadf3a1baaef  dist/NawDownloader-signed.shortcut' | sha256sum -c -
+          gh release create ios-v0.1.0-beta.2 dist/NawDownloader-signed.shortcut \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'Naw Downloader • iPhone 0.1.0 beta 1' \
-            --notes 'Tải NawDownloader-signed.shortcut và mở bằng Phím tắt. Bản thử ký qua Shortcuty, 363 tác vụ đã đối chiếu. Chưa kiểm thử trên iPhone. Hỗ trợ thử nghiệm ảnh TikTok và video, âm thanh Douyin. Chỉ tải nội dung công khai bạn có quyền lưu. URL được gửi tới Render. SHA-256 700b891ee910f509d85a9867bbfdbe3323deed9dc67356fce6da8ef1d26b3eb2'
+            --title 'Naw Downloader • iPhone 0.1.0 beta 2' \
+            --notes 'Tải NawDownloader-signed.shortcut và mở bằng Phím tắt. Bản thử ký qua Shortcuty, 362 tác vụ đã đối chiếu. Chưa kiểm thử trên iPhone. Hỗ trợ thử nghiệm ảnh TikTok và video, âm thanh TikTok hoặc Douyin. Chỉ tải nội dung công khai bạn có quyền lưu. URL được gửi tới Render. SHA-256 97ec0fba1b3f60dab6dad978b6b218156996d087057aa5a2bdb3eadf3a1baaef'

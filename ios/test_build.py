@@ -48,12 +48,26 @@ class Workflow(unittest.TestCase):
     def test_inputs(self):
         actions=[a['WFWorkflowActionIdentifier'].split('actions.')[-1] for a in A]
         self.assertNotIn('openurl',actions)
-        self.assertEqual(actions[:5],['conditional','setvariable','conditional','getclipboard','setvariable'])
+        self.assertEqual(actions[0],'text.match')
+        self.assertFalse(set(actions)&{'ask','getclipboard','detect.link'})
+        self.assertEqual(workflow['WFWorkflowNoInputBehavior']['Name'],'WFWorkflowNoInputBehaviorGetClipboard')
+        self.assertIn('ActionExtension',workflow['WFWorkflowTypes'])
+        first=A[0]['WFWorkflowActionParameters']['text']
+        self.assertEqual(first['Value']['attachmentsByRange']['{0, 1}']['Type'],'ExtensionInput')
+        for a in A:
+            if a['WFWorkflowActionIdentifier'].endswith(('.text.match','.text.split')):
+                self.assertEqual(a['WFWorkflowActionParameters']['text']['WFSerializationType'],'WFTextTokenString')
         pattern=next(a['WFWorkflowActionParameters']['WFMatchTextPattern'] for a in A if a['WFWorkflowActionIdentifier'].endswith('.text.match'))
         for link in ['https://v.douyin.com/xyz/','https://vt.tiktok.com/x/','https://www.tiktok.com/@name/photo/123?a=1&b=2']:
-            self.assertEqual(re.findall(pattern,'https://example.com/\n'+link),[link])
+            for payload in [link,'https://example.com/\n'+link,'Xem video đầy đủ ngay! '+link+'  TikTok',link+'。','('+link+')']:
+                self.assertEqual(re.findall(pattern,payload),[link])
         for link in ['http://v.douyin.com/abc/','https://vt.tiktok.com.fake.net/a','https://user@vt.tiktok.com/a','text']:
             self.assertFalse(re.search(pattern,link))
+    def test_video_sources(self):
+        patterns=[a['WFWorkflowActionParameters'].get('WFMatchTextPattern') for a in A]
+        gate=next(p for p in patterns if p and p.startswith('^(tiktok|'))
+        for source in ['tiktok','douyin']:self.assertTrue(re.fullmatch(gate,source))
+        self.assertFalse(re.fullmatch(gate,'other'))
     def test_failure_paths(self):
         params=[a['WFWorkflowActionParameters'] for a in A]
         keys=[p['WFDictionaryKey'] for p in params if 'WFDictionaryKey' in p]
@@ -66,4 +80,4 @@ class Workflow(unittest.TestCase):
                 self.assertTrue(A[i+1]['WFWorkflowActionIdentifier'].endswith('.exit'))
             if a['WFWorkflowActionIdentifier'].endswith('.downloadurl') and '/download/' in params[i]['WFURL']:
                 self.assertIn('WFMatchTextPattern',params[i+1])
-                self.assertEqual(params[i+1]['text']['Value']['OutputUUID'],params[i]['UUID'])
+                self.assertEqual(params[i+1]['text']['Value']['attachmentsByRange']['{0, 1}']['OutputUUID'],params[i]['UUID'])

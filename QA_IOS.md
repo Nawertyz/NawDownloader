@@ -2,7 +2,16 @@
 
 Bản thử ở nhánh `ios/naw-downloader`. Website và Render đang chạy chưa được thay đổi. Phép đo dưới đây dùng API Render đang hoạt động, không tính thời gian xử lý trên iPhone.
 
-## Bản thử đã ký qua Shortcuty
+## Beta 2 • Nhận liên kết TikTok
+
+[Beta 2 đã ký](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.2/NawDownloader-signed.shortcut) • SHA-256 `97ec0fba1b3f60dab6dad978b6b218156996d087057aa5a2bdb3eadf3a1baaef`. Chuỗi chứng thư tới Apple Root CA G3 và 362 tác vụ đã đối chiếu. Tệp chỉ chứa mã phím tắt. Không gửi ảnh màn hình tới dịch vụ ký.
+
+- Beta 1 đã xuất hiện trong bảng chia sẻ trên iPhone. Người dùng gặp ô nhập Văn bản. Chưa có dấu vết thực thi từng bước để khẳng định chính xác tác vụ gây lỗi.
+- Beta 2 đọc ExtensionInput trực tiếp trong trường WFTextTokenString. Dùng hành vi lấy clipboard của iOS khi không có đầu vào. Không có tác vụ yêu cầu nhập. Kiểm tra URL TikTok, URL trong lời mời chia sẻ và dấu câu. Đổi biểu tượng sang mũi tên tải xuống.
+- Mở luồng video và âm thanh TikTok. Mẫu công khai từ bài thử wallpaper tải được MP4 HEVC 1080 × 1920 với AAC và M4A AAC, xác nhận bằng ffprobe. Phân tích 20,69 giây, tải video 33,97 giây, tải âm thanh 21,28 giây từ cùng phiên. Một mẫu vt.tiktok.com bị 422 UPSTREAM_RESTRICTED. Đây là mẫu của repo, chưa có URL cụ thể từ ảnh màn hình.
+- 107 kiểm thử Node và 6 kiểm thử Python đạt. Chưa chạy Beta 2 trên iPhone. Bảng kết quả phía dưới ghi lịch sử Beta 1.
+
+## Beta 1 đã ký qua Shortcuty
 
 [Tải tệp đã ký](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.1/NawDownloader-signed.shortcut). Dịch vụ ký trả HTTP 200, chế độ anyone và tệp AEA1 46184 byte. Mã SHA-256 của bản ký là `700b891ee910f509d85a9867bbfdbe3323deed9dc67356fce6da8ef1d26b3eb2`. Đã đối chiếu mã băm đầu vào và đầu ra, kiểm tra chuỗi chứng thư tới Apple Root CA G3 và giải nén để so sánh toàn bộ 363 tác vụ. Không thay đổi tác vụ. Phiên bản trình tạo được cập nhật, tên workflow được bỏ khỏi plist và có thêm hai danh sách trống về đầu ra và tác vụ nhanh. Chưa có kết quả xác thực chữ ký của ứng dụng Phím tắt trên iPhone.
 

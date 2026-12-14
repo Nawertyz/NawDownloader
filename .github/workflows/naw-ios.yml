@@ -1,8 +1,5 @@
 name: Naw iOS
 on:
-  push:
-    branches: [ios/naw-downloader]
-    paths: ['ios/**', '.github/workflows/naw-ios.yml']
   workflow_dispatch:
 permissions:
   contents: read

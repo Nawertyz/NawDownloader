@@ -29,7 +29,7 @@ def put(name,v,append=False):
     act('appendvariable' if append else 'setvariable',WFVariableName=name,WFInput=v)
 def get(v,k): return act('getvalueforkey',WFInput=v,WFDictionaryKey=k)
 def count(v): return act('count',Input=v,WFCountType='Items')
-def match(v,pattern): return act('text.match',text=v,WFMatchTextPattern=pattern,WFMatchTextCaseSensitive=False)
+def match(v,pattern): return act('text.match',text=text(v),WFMatchTextPattern=pattern,WFMatchTextCaseSensitive=False)
 def group(name,**p):
     g=(name,uid('group'))
     mode(g,0,**p)
@@ -58,7 +58,7 @@ def notify(msg):
     act('notification',WFNotificationActionTitle='Naw Downloader',WFNotificationActionBody=msg)
 def choose(values,prompt,multi=False):
     if isinstance(values,str):
-        values=act('text.split',text=act('gettext',WFTextActionText=values),WFTextSeparator='New Lines')
+        values=act('text.split',text=text(values),WFTextSeparator='New Lines')
     return act('choosefromlist',WFInput=values,WFChooseFromListActionPrompt=prompt,
                WFChooseFromListActionSelectMultiple=multi,WFChooseFromListActionSelectAll=False)
 def number(v): return dict(WFItemType=3,WFValue=text(v))
@@ -88,6 +88,9 @@ def download(kind,pattern,ids=()):
     js=cond(match(ext,'^json$'),op=101)
     errors(act('detect.dictionary',WFInput=f),'Không tải được tệp từ nguồn công khai.',{
         'INSPECTION_EXPIRED':'Phiên tải đã hết hạn. Chạy lại phím tắt.',
+        **({'VIDEO_METADATA_FAILED':'Không đọc được thông tin video.',
+            'VIDEO_NO_CLEAN_SOURCE':'Không có bản video phù hợp để tải.',
+            'VIDEO_DOWNLOAD_FAILED':'Nguồn chưa trả được tệp video.'} if kind=='video' else {}),
         **({'PHOTO_TIMEOUT':'Nguồn ảnh phản hồi quá lâu.',
             'PHOTO_NETWORK':'Không kết nối được nguồn ảnh.',
             'PHOTO_SERVER_ERROR':'Máy chủ chưa tải được ảnh gốc.'} if kind.startswith('image') else {}),
@@ -95,11 +98,9 @@ def download(kind,pattern,ids=()):
     end(js);stop('Không nhận được đúng định dạng tệp.');end(bad)
     return f
 
+# Match directly in the iOS share payload. No-input handling belongs to Shortcuts.
 shared=token(dict(Type='ExtensionInput'))
-g=cond(shared,op=101);put('input',shared);mode(g,1);put('input',act('getclipboard'));end(g)
-urls=act('detect.link',WFInput=var('input'))
-links=match(act('text.combine',text=urls,WFTextSeparator='New Lines'),
-            r'(?m)^https://(?:(?:www|vm|vt)\.tiktok\.com|tiktok\.com|(?:(?:www|v|m)\.)?douyin\.com|(?:www\.)?iesdouyin\.com)/[^\s]+')
+links=match(shared,r"""(?i)https://(?:(?:(?:www|vm|vt)\.)?tiktok\.com|(?:(?:www|v|m)\.)?douyin\.com|(?:www\.)?iesdouyin\.com)/[^\s<>"，。；、！？【】]+(?<![.,;!?)])""")
 require(links,'Cần liên kết TikTok hoặc Douyin công khai.')
 put('url',act('getitemfromlist',WFInput=links,WFItemSpecifier='First Item'))
 response=act('detect.dictionary',WFInput=post('inspect'))
@@ -107,7 +108,7 @@ ok=get(response,'ok')
 require(ok,'Phản hồi thiếu trạng thái.')
 failed=cond(ok,1,5)
 errors(response,'Không đọc được bài đăng công khai.',{
-    'UPSTREAM_RESTRICTED':'Nguồn đang hạn chế truy cập.',
+    'UPSTREAM_RESTRICTED':'Nguồn hạn chế truy cập. Chưa thể đọc bài đăng này.',
     'EXTRACTOR_TIMEOUT':'Máy chủ phản hồi quá lâu. Thử lại sau.',
     'DOUYIN_PUBLIC_METADATA_UNAVAILABLE':'Douyin chưa cung cấp danh sách ảnh.'})
 end(failed)
@@ -116,7 +117,7 @@ snap=get(response,'snapshotId');require(snap,'Thiếu phiên tải. Hãy thử l
 platform=get(response,'platform')
 kind=get(response,'detectedType')
 video=cond(kind,'video')
-check(platform,'douyin','Chưa xác minh tải video cho nguồn này.')
+require(match(platform,'^(tiktok|douyin)$'),'Chưa hỗ trợ video của nguồn này.')
 first=act('getitemfromlist',WFInput=items,WFItemSpecifier='First Item')
 check(get(first,'kind'),'video','Bài đăng không có video.')
 # Video metadata marks downloadable=false even on successful downloads.
@@ -152,7 +153,7 @@ put('chosen',labels);mode(all_photos,1)
 put('chosen',choose(labels,'Chọn ảnh theo thứ tự trong bài',True))
 end(all_photos);end(single)
 require(var('chosen'),'Chưa chọn ảnh.')
-joined=act('text.combine',text=var('chosen'),WFTextSeparator='New Lines')
+joined=act('text.combine',**{'Show-text':True},text=var('chosen'),WFTextSeparator='New Lines')
 dup=match(joined,r'(?m)^(Ảnh [0-9]+)$(?=[\s\S]*^\1$)')
 bad=cond(dup,op=101);stop('Danh sách có ảnh trùng.');end(bad)
 # Three 8 MiB originals fit the 28 MiB server budget.
@@ -182,8 +183,9 @@ notify(text('Đã lưu ',count(var('saved')),' ảnh vào Ảnh.'))
 end(video)
 act('nothing')
 workflow=dict(WFWorkflowName='Naw Downloader',WFWorkflowActions=A,
-    WFWorkflowIcon=dict(WFWorkflowIconStartColor=431817727,WFWorkflowIconGlyphNumber=59511),
-    WFWorkflowInputContentItemClasses=['WFURLContentItem','WFStringContentItem'],
+    WFWorkflowIcon=dict(WFWorkflowIconStartColor=431817727,WFWorkflowIconGlyphNumber=59693),
+    WFWorkflowInputContentItemClasses=['WFURLContentItem','WFStringContentItem','WFSafariWebPageContentItem'],
+    WFWorkflowNoInputBehavior=dict(Name='WFWorkflowNoInputBehaviorGetClipboard'),
     WFWorkflowTypes=['ActionExtension'],WFWorkflowHasShortcutInputVariables=True,
     WFWorkflowHasOutputFallback=False,WFWorkflowImportQuestions=[],
     WFWorkflowMinimumClientVersion=900,WFWorkflowMinimumClientVersionString='900',
