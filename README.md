@@ -1,9 +1,25 @@
 # Naw Downloader
 
-Công cụ xem trước và tải nội dung công khai mà người dùng có quyền lưu. Giao diện web dùng được trên điện thoại; phím tắt iOS chuyển liên kết sang trang xem trước.
+Công cụ xem trước và tải nội dung công khai mà người dùng có quyền lưu. Website và phím tắt iOS sử dụng chung API Render.
 
 - [Mở Naw Downloader](https://naw-downloader-api.onrender.com/preview)
 - [Kiểm tra máy chủ](https://naw-downloader-api.onrender.com/health)
+
+## Tải nhiều video trên iPhone
+
+[Tải NawDownloader-signed.shortcut • Beta 5](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.5/NawDownloader-signed.shortcut)
+
+Mở tệp bằng Phím tắt và chọn **Thêm phím tắt** hoặc thay bản trước. Chỉ tải các video công khai bạn có quyền lưu.
+
+- **Có sẵn danh sách** — Sao chép cả danh sách TikTok hoặc Douyin trong một lần, mỗi dòng một link. Chạy Naw Downloader trực tiếp. Cũng có thể chia sẻ đoạn văn bản chứa nhiều link cho phím tắt.
+- **Gom từng video** — Trong TikTok hoặc Douyin, chọn **Chia sẻ → Thêm → NawDownloader-signed → Gom video vào bảng nhớ tạm**. Lặp lại với video khác. Khi đã gom từ hai link khác nhau, mở Phím tắt và chạy Naw Downloader để tải cả danh sách.
+- **Một link** — Vẫn có lựa chọn tải video hoặc âm thanh và luồng tải ảnh. Nếu đầu vào chứa nhiều liên kết, phím tắt chạy chế độ video, bỏ qua bài ảnh.
+
+Hàng đợi dùng bảng nhớ tạm cục bộ trên iPhone. Thao tác gom đầu tiên thay nội dung đã sao chép. Sao chép nội dung khác sẽ thay hàng đợi. Danh sách còn trên bảng nhớ tạm sau khi tải. Hãy sao chép nội dung mới trước khi gom đợt khác để tránh tải lại. Quyền đọc bảng nhớ tạm và lưu vào Ảnh do iOS quản lý.
+
+Mỗi lần gửi tối đa hai URL đến Render. Hai video trong nhóm được xử lý đồng thời, các nhóm chạy lần lượt. Một link lỗi không chặn video còn lại. Phím tắt chỉ đếm sau tác vụ lưu, không đọc lại thư viện Ảnh. Mất kết nối, từ chối quyền hoặc iOS ngừng chạy nền có thể làm gián đoạn lượt tải. Nên giữ Phím tắt mở trong khi tải danh sách dài.
+
+[Hướng dẫn và mã nguồn iOS](https://github.com/Nawertyz1405/NawDownloader/tree/ios/naw-downloader) · [Kết quả kiểm thử](https://github.com/Nawertyz1405/NawDownloader/blob/ios/naw-downloader/QA_IOS.md)
 
 ## Chạy trên máy
 
@@ -16,10 +32,6 @@ npm start
 ```
 
 Mở http://localhost:3000/preview. Khi triển khai Render, dùng build command `npm install`, start command `npm start` và cổng do Render cấp.
-
-## Phím tắt trên iPhone
-
-Tạo phím tắt nhận URL hoặc văn bản từ bảng chia sẻ; khi không có đầu vào, lấy nội dung clipboard. Mã hóa URL bằng tác vụ URL Encode, ghép vào `https://naw-downloader-api.onrender.com/preview?url=` rồi dùng Open URLs. Trang web tự phân tích bằng POST. Nếu không có liên kết, hiển thị thông báo thay vì gửi yêu cầu.
 
 ## API
 
