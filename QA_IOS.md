@@ -44,3 +44,9 @@ Một lượt độc lập tải 9 ảnh qua 3 ZIP trong 6,526 + 6,062 + 6,344 g
 - Chưa chạy trên iPhone. Cần xác nhận nhập phím tắt, clipboard, bảng chia sẻ, menu chọn nhiều, chuyển Boolean thành số, giải nén, quyền lưu, từ chối quyền, mất mạng, khởi động nguội, thông báo và số mục thực tế trong Ảnh. Chưa có bài thật 15 ảnh tải thành công.
 - Kiểm tra tệp trong phím tắt dựa vào phần mở rộng. Shortcuts có thể dừng trước khi đọc được lỗi HTTP hoặc trả Dictionary thiếu đuôi JSON. Mã kiểm tra MIME và nội dung ảnh nằm ở máy chủ. Đếm sau tác vụ lưu, chưa đọc lại thư viện Ảnh. Không tự chạy lại nhóm sau lỗi để tránh nhân đôi. Không có xem trước thumbnail. Không phát hiện nội dung giống nhau ở hai index khác nhau trong phím tắt.
 - Trường downloadable của video là false ngay cả ở mẫu tải được. Phím tắt kiểm tra loại video Douyin và dùng endpoint chuyên biệt để xác nhận tệp. Render hiện chỉ tái sử dụng snapshot ảnh. Nhánh thử bổ sung kiểm tra phiên video, âm thanh và dùng lại kết quả mở rộng liên kết. Nguồn phát còn cần truy vấn khi tải. Chưa chứng minh chất lượng cao nhất ở mọi nguồn.
+
+## Kết quả ký trên máy Mac của GitHub
+
+Cả [macos-latest](https://github.com/Nawertyz1405/NawDownloader/actions/runs/49315614533/job/151744713158) và [macos-15](https://github.com/Nawertyz1405/NawDownloader/actions/runs/49315959825/job/151745939047) tạo 363 tác vụ và báo `NawDownloader.shortcut: OK` khi kiểm tra plist. macOS 15 chạy đủ 5 kiểm thử Python. Lệnh Apple ở cả hai máy trả mã 1 với thông báo `In order to do this, you must be signed into iCloud.` Bước phát hành bị bỏ qua. Chưa có bản cài hoặc liên kết iCloud. Cần máy Mac tin cậy đã đăng nhập iCloud trong phiên người dùng chạy Shortcuts.
+
+SHA-256 của plist chưa ký tạo trên Linux từ bản mã đã kiểm tra là `9459acaf76d90123aa35510ae1d0bcaaa47a8967021ddb697818c3a7eda722ac`. Giá trị này chỉ dùng để đối chiếu bản dựng, không xác thực chữ ký Apple.
