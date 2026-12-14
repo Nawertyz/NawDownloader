@@ -44,3 +44,7 @@ Các POST nhận JSON có trường `url`. Ảnh phải có nguồn gốc đư�
 ## Giới hạn
 
 Render Free có thể khởi động chậm sau thời gian không hoạt động. Một số nền tảng giới hạn truy cập từ máy chủ. Không đảm bảo tất cả URL, định dạng hoặc chất lượng đều khả dụng.
+
+## Tải nhiều video
+
+`POST /api/download/videos` nhận JSON với trường `urls` là chuỗi một hoặc hai URL TikTok/Douyin công khai, phân cách bằng ký tự xuống dòng. Ứng dụng chia danh sách dài thành từng cặp. Máy chủ xử lý tối đa hai video đồng thời và trả ZIP gồm các MP4 hợp lệ, kèm số tệp trong `X-Video-Count`. Nếu cả nhóm lỗi hoặc dịch vụ đang bận, phản hồi là JSON với `ok=false`. Chỉ tải nội dung bạn có quyền lưu.

@@ -1,3 +1,4 @@
+import {videoPair} from './video-batch.mjs';
 import {saveInspection,getInspection} from './inspection-snapshots.mjs';
 import {preparePhotoDownload,prepareSinglePhotoDownload,PhotoDownloadError} from './photo-download.mjs';
 import {prepareVideoDownload,VideoDownloadError} from './video-download.mjs';
@@ -44,6 +45,7 @@ function classify(input) {
   if (!platform) return {error:'UNSUPPORTED_PLATFORM'};
   return {platform, url:u.toString()};
 }
+let batchActive=false;
 const server=http.createServer(async(req,res)=>{
   try {
     const path=new URL(req.url || '/', 'http://localhost').pathname;
@@ -132,6 +134,29 @@ const server=http.createServer(async(req,res)=>{
         console.error('[photo download] Unexpected failure');
         return json(res,500,{ok:false,error:'PHOTO_SERVER_ERROR'});
       }
+    }
+    if(req.method==='POST' && path==='/api/download/videos'){
+      const chunks=[];let bytes=0;
+      for await(const chunk of req){
+        bytes+=chunk.length;
+        if(bytes>32768)return json(res,413,{ok:false,error:'REQUEST_TOO_LARGE'});
+        chunks.push(chunk);
+      }
+      let lines;
+      try{lines=JSON.parse(Buffer.concat(chunks).toString('utf8'))?.urls}
+      catch{return json(res,400,{ok:false,error:'INVALID_JSON'})}
+      if(batchActive)return json(res,200,{ok:false,error:'VIDEO_BUSY'});
+      batchActive=true;
+      let result;
+      try{result=await videoPair(lines,classify)}finally{batchActive=false}
+      if(!result)return json(res,400,{ok:false,error:'INVALID_VIDEO_GROUP'});
+      // Shortcuts can continue with the next pair even if this pair has no files.
+      if(!result.zip)return json(res,200,{ok:false,error:'NO_USABLE_VIDEO'});
+      res.writeHead(200,{'content-type':'application/zip','cache-control':'no-store',
+        'content-disposition':'attachment; filename="NawVideos.zip"',
+        'x-content-type-options':'nosniff','x-video-count':String(result.saved),
+        'content-length':result.zip.length});
+      return res.end(result.zip);
     }
     if (req.method==='POST' && path==='/api/download/video') {
       let raw='';

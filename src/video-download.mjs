@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {resolveShareLink} from './share-links.mjs';
 const SIZE=35*1024*1024;
-let running=false;
+let running=0;
 export class VideoDownloadError extends Error{
  constructor(code,message,status=422){super(message);this.code=code;this.status=status}
 }
@@ -42,9 +42,11 @@ export function chooseNoWatermarkFormat(formats,platform='tiktok'){
 export async function prepareVideoDownload(url,platform,{executor,resolve=resolveShareLink,douyinFetch=downloadDouyinPlayback}={}){
  if(!['tiktok','douyin','facebook'].includes(platform))
   throw new VideoDownloadError('VIDEO_PLATFORM_UNSUPPORTED','Nền tảng chưa hỗ trợ tải video.');
- if(running)throw new VideoDownloadError('VIDEO_BUSY','Máy chủ miễn phí đang tải một video khác.',429);
+ if(running>=2)throw new VideoDownloadError('VIDEO_BUSY','Máy chủ miễn phí đang tải một video khác.',429);
  const u=new URL(url);
  if(u.protocol!=='https:')throw new VideoDownloadError('INVALID_URL','Liên kết không hợp lệ.');
+ running++;let dir;
+ try{
  let target=url;
  if(platform==='tiktok'||platform==='douyin'){
   const expanded=await resolve(url,platform);
@@ -52,12 +54,11 @@ export async function prepareVideoDownload(url,platform,{executor,resolve=resolv
   if(expanded.detectedType==='image')throw new VideoDownloadError('NOT_A_VIDEO','Đây là bài đăng ảnh.');
   target=expanded.url;
  }
- running=true;let dir;
- try{
+
   let directDouyinError=null;
   if(platform==='douyin'){
    try{
-    const source=await douyinFetch(url);
+    const source=await douyinFetch(target);
     return {...source,quality:{height:null,formatId:'douyin-play_addr'}};
    }catch(e){directDouyinError=e?.code||'DOUYIN_DIRECT_UNAVAILABLE';}
   }
@@ -94,6 +95,6 @@ export async function prepareVideoDownload(url,platform,{executor,resolve=resolv
    quality:{height:Number(variant.height)||null,formatId:variant.format_id}};
  }finally{
   if(dir)await rm(dir,{recursive:true,force:true}).catch(()=>{});
-  running=false;
+  running--;
  }
 }
