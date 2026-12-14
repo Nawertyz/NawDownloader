@@ -45,3 +45,25 @@ class Workflow(unittest.TestCase):
             groups=re.findall(group,s)
             self.assertEqual(len(groups),(len(ids)+2)//3)
             self.assertEqual([int(i) for g in groups for i in re.findall('[0-9]+',g)],ids)
+    def test_inputs(self):
+        actions=[a['WFWorkflowActionIdentifier'].split('actions.')[-1] for a in A]
+        self.assertNotIn('openurl',actions)
+        self.assertEqual(actions[:5],['conditional','setvariable','conditional','getclipboard','setvariable'])
+        pattern=next(a['WFWorkflowActionParameters']['WFMatchTextPattern'] for a in A if a['WFWorkflowActionIdentifier'].endswith('.text.match'))
+        for link in ['https://v.douyin.com/xyz/','https://vt.tiktok.com/x/','https://www.tiktok.com/@name/photo/123?a=1&b=2']:
+            self.assertEqual(re.findall(pattern,'https://example.com/\n'+link),[link])
+        for link in ['http://v.douyin.com/abc/','https://vt.tiktok.com.fake.net/a','https://user@vt.tiktok.com/a','text']:
+            self.assertFalse(re.search(pattern,link))
+    def test_failure_paths(self):
+        params=[a['WFWorkflowActionParameters'] for a in A]
+        keys=[p['WFDictionaryKey'] for p in params if 'WFDictionaryKey' in p]
+        for key in ['detectedType','items','index','snapshotId','downloadable','ok']:
+            self.assertIn(key,keys)
+        self.assertNotIn('detectType',keys)
+        for i,a in enumerate(A):
+            if a['WFWorkflowActionIdentifier'].endswith('.alert'):
+                self.assertIsInstance(params[i]['WFAlertActionMessage'],str)
+                self.assertTrue(A[i+1]['WFWorkflowActionIdentifier'].endswith('.exit'))
+            if a['WFWorkflowActionIdentifier'].endswith('.downloadurl') and '/download/' in params[i]['WFURL']:
+                self.assertIn('WFMatchTextPattern',params[i+1])
+                self.assertEqual(params[i+1]['text']['Value']['OutputUUID'],params[i]['UUID'])
