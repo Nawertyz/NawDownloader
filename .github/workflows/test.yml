@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --ignore-scripts
+      - run: npm ci --ignore-scripts
         # Unit tests inject mock extractors; downloading yt-dlp in CI is unnecessary
         # and may fail due to GitHub API's anonymous rate limit.
       - run: node --check src/server.mjs
