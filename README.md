@@ -7,7 +7,7 @@ Công cụ xem trước và tải nội dung công khai mà người dùng có q
 
 ## Tải nhiều video trên iPhone
 
-[Tải NawDownloader-signed.shortcut • Beta 5](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.5/NawDownloader-signed.shortcut)
+[Tải NawDownloader-signed.shortcut • Beta 5](https://github.com/Nawertyz/NawDownloader/releases/download/ios-v0.1.0-beta.5/NawDownloader-signed.shortcut)
 
 Mở tệp bằng Phím tắt và chọn **Thêm phím tắt** hoặc thay bản trước. Chỉ tải các video công khai bạn có quyền lưu.
 
@@ -72,3 +72,19 @@ Các yêu cầu POST còn lại nhận JSON có trường `url`. Chỉ dùng ả
 ## Giới hạn
 
 Render Free có thể khởi động chậm sau thời gian không hoạt động. Một số nền tảng giới hạn truy cập từ máy chủ. Không đảm bảo tất cả URL, định dạng hoặc chất lượng đều khả dụng.
+
+## Kiểm tra kỹ thuật
+
+Kiểm thử offline bằng `npm ci --ignore-scripts`, `node --test --experimental-test-coverage`, `python3 ios/build.py` và `python3 -m unittest discover -s ios`. Bản tạo local chưa ký. Chế độ bỏ qua install scripts chỉ phù hợp test dùng bộ trích xuất giả lập.
+
+Đo tải âm thanh, ảnh, nhiều video với upstream thật. Kiểm tra chữ ký, Share Sheet và album trên iPhone. Chưa có bằng chứng để dừng Render.
+
+[Hồ sơ nghiệm thu](docs/ACCEPTANCE_REPORT.md) · [Chuyển đổi](docs/MIGRATION_REPORT.md)
+
+## Kiểm tra kỹ thuật
+
+Kiểm thử offline bằng `npm ci --ignore-scripts`, `node --test --experimental-test-coverage`, `python3 ios/build.py` và `python3 -m unittest discover -s ios`. Bản tạo local chưa ký. Chế độ bỏ qua install scripts chỉ phù hợp test dùng bộ trích xuất giả lập.
+
+Đo tải âm thanh, ảnh, nhiều video với upstream thật. Kiểm tra chữ ký, Share Sheet và album trên iPhone. Chưa có bằng chứng để dừng Render.
+
+[Hồ sơ nghiệm thu](docs/ACCEPTANCE_REPORT.md) · [Chuyển đổi](docs/MIGRATION_REPORT.md)
