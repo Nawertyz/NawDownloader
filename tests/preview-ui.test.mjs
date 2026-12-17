@@ -41,7 +41,7 @@ test('select 15 photos yields exactly 15 files in one share payload',async()=>{
  const begin=html.indexOf('async function prepareSelectedPhotos(){');
  const end=html.indexOf("sharePhotos.addEventListener('click'",begin);
  assert.ok(begin>0&&end>begin);
- const fnSource=html.slice(begin,end);
+ const fnSource=html.slice(html.indexOf('async function fetchWithBackoff'),html.indexOf("form.addEventListener('submit'"))+html.slice(begin,end);
  const requests=[];
  const status={textContent:'',className:''};
  const sharePhotos={hidden:true,disabled:true};
@@ -86,7 +86,7 @@ test('missing image must not open a partial share payload',async()=>{
     {ok:true,blob:async()=>({type:'image/jpeg',size:1024})};
   },Error,Set,Number,JSON
  };
- runInNewContext(html.slice(begin,end)+'\nthis.prepareSelectedPhotos=prepareSelectedPhotos;',ctx);
+ runInNewContext(html.slice(html.indexOf('async function fetchWithBackoff'),html.indexOf("form.addEventListener('submit'"))+html.slice(begin,end)+'\nthis.prepareSelectedPhotos=prepareSelectedPhotos;',ctx);
  await assert.rejects(()=>ctx.prepareSelectedPhotos(),/Ảnh số 10 không tải được/);
  assert.equal(ctx.pendingShare,null);
  assert.equal(ctx.sharePhotos.hidden,true);

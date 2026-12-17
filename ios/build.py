@@ -2,7 +2,12 @@
 from pathlib import Path
 import plistlib, uuid
 
-API = 'https://naw-downloader-api.onrender.com/api/'
+import os
+# Backend used by the shortcut. Default stays Render (signed Beta 5 hash depends on it). To point a build at
+# the Cloudflare edge Worker: NAW_API_BASE=https://<worker>.workers.dev/api/ python3 ios/build.py
+API = os.environ.get('NAW_API_BASE', 'https://naw-downloader-api.onrender.com/api/')
+if not (API.startswith('https://') and API.endswith('/api/')):
+    raise SystemExit('NAW_API_BASE must be an https URL ending in /api/')
 A = []
 HAS_VALUE = 100
 IS_EMPTY = 101
@@ -121,7 +126,22 @@ def run_batch(urls):
     archive=act('downloadurl',WFURL=API+'download/videos',WFHTTPMethod='POST',
         WFHTTPBodyType='JSON',WFJSONValues=dict(WFSerializationType='WFDictionaryFieldValue',
         Value=dict(WFDictionaryFieldValueItems=[field])))
-    # A failed pair returns JSON. Ignore it and proceed with the remaining pairs.
+    # Only a JSON RATE_LIMITED response is safe to retry. Keep the same outer pair.
+    if os.environ.get('NAW_RETRY_429')=='1':
+        put('NawPairResult',archive)
+        js=cond(match(extension(archive),'^json$'),op=HAS_VALUE)
+        limited=cond(get(act('detect.dictionary',WFInput=archive),'error'),'RATE_LIMITED')
+        notify('Đã đạt giới hạn tải. Thử lại nhóm này sau 61 giây.')
+        act('delay',WFDelayTime=61)
+        again=act('downloadurl',WFURL=API+'download/videos',WFHTTPMethod='POST',
+            WFHTTPBodyType='JSON',WFJSONValues=dict(WFSerializationType='WFDictionaryFieldValue',
+            Value=dict(WFDictionaryFieldValueItems=[field])))
+        put('NawPairResult',again)
+        end(limited);end(js)
+        archive=var('NawPairResult')
+        bad=cond(match(extension(archive),'^zip$'),op=IS_EMPTY)
+        notify(text('Không tải được nhóm này. Hãy thử lại: ',var('Repeat Item')))
+        end(bad)
     valid=cond(match(extension(archive),'^zip$'),op=HAS_VALUE)
     files=act('unzip',WFArchive=archive)
     inner=group('repeat.each',WFInput=files)
@@ -271,7 +291,7 @@ workflow=dict(WFWorkflowName='Naw Downloader',WFWorkflowActions=A,
     WFWorkflowMinimumClientVersion=900,WFWorkflowMinimumClientVersionString='900',
     WFWorkflowClientVersion='2600')
 if __name__=='__main__':
-    out=Path('NawDownloader.shortcut')
+    out=Path('NawDownloader-retry-unsigned.shortcut' if os.environ.get('NAW_RETRY_429')=='1' else 'NawDownloader.shortcut')
     out.write_bytes(plistlib.dumps(workflow,fmt=plistlib.FMT_BINARY))
     assert plistlib.loads(out.read_bytes())==workflow
     print(out,len(A),'actions, unsigned')

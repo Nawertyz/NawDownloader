@@ -1,5 +1,10 @@
 # Naw Downloader trên iPhone • 14/12/2026
 
+## Backend 0.7.0 • 17/12/2026 (chưa deploy lên Render)
+
+Phím tắt Beta 5 không đổi và vẫn gọi Render 0.6.0. Mã 0.7.0 thêm đường tải video TikTok không qua yt-dlp, M4A thuần JS và giới hạn 12 lượt tải/phút/IP. Với Phím tắt, mỗi nhóm hai video tính một lượt, nên danh sách 24 nhóm trong một phút sẽ gặp 429. Phím tắt đã bỏ qua nhóm lỗi; khuyến nghị thêm thời gian chờ khi nhận 429 trong beta kế tiếp. Chưa thử trên iPhone. Xem `ACCEPTANCE_REPORT.md`.
+
+
 ## Beta 5 • Tải nhiều video
 
 [Bản đã ký](https://github.com/Nawertyz1405/NawDownloader/releases/download/ios-v0.1.0-beta.5/NawDownloader-signed.shortcut) • SHA-256 `3af9c7e0f82dac8d2fcd9c15a464dbb3c280064e760ba6eced6ca3165426e1b1`. Đã đối chiếu 475 tác vụ và chuỗi chứng thư. Backend triển khai trên Render từ main tại a4b305c. Giữ nguyên luồng đơn của Beta 4 và thêm lựa chọn gom video sau khi phân tích. Hàng đợi dùng bảng nhớ tạm cục bộ và chỉ gửi các URL đã lọc khi tải.
@@ -94,3 +99,6 @@ Một lượt độc lập tải 9 ảnh qua 3 ZIP trong 6,526 + 6,062 + 6,344 g
 Cả [macos-latest](https://github.com/Nawertyz1405/NawDownloader/actions/runs/49315614533/job/151744713158) và [macos-15](https://github.com/Nawertyz1405/NawDownloader/actions/runs/49315959825/job/151745939047) tạo 363 tác vụ và báo `NawDownloader.shortcut: OK` khi kiểm tra plist. macOS 15 chạy đủ 5 kiểm thử Python. Lệnh Apple ở cả hai máy trả mã 1 với thông báo `In order to do this, you must be signed into iCloud.` Bước phát hành bị bỏ qua. Hai máy này chưa tạo được bản cài hoặc liên kết iCloud. Cần máy Mac tin cậy đã đăng nhập iCloud trong phiên người dùng chạy Shortcuts.
 
 SHA-256 của plist chưa ký tạo trên Linux từ bản mã đã kiểm tra là `9459acaf76d90123aa35510ae1d0bcaaa47a8967021ddb697818c3a7eda722ac`. Giá trị này chỉ dùng để đối chiếu bản dựng, không xác thực chữ ký Apple.
+
+## Bản thử xử lý giới hạn
+Chạy `NAW_RETRY_429=1 python ios/build.py` để tạo NawDownloader-retry-unsigned.shortcut. Với nhóm video nhận phản hồi tệp JSON RATE_LIMITED, phím tắt chờ 61 giây rồi thử lại đúng nhóm một lần. Khi không nhận ZIP, phím tắt thông báo nhóm lỗi. Cần ký và kiểm thử trên iPhone, bao gồm trường hợp iOS tự dừng tác vụ HTTP 429 hoặc tạm ngưng khi chạy nền. Bản Beta 5 đã ký giữ nguyên. Trang /preview thử lại tối đa hai lần theo Retry-After khi gặp HTTP 429.
